@@ -364,13 +364,13 @@ export class QueryTabPanel {
         }
 
         // 치환 후 최종 SQL을 검사한다. 실제 실행 경계에서도 동일하게 차단한다.
-        const checkedQuery = paramValues ? substituteParameters(query, paramValues) : query;
+        const finalQuery = paramValues ? substituteParameters(query, paramValues) : query;
         const connection0 = this._connectionManager.getActiveConnection();
         const conn0 = (connection0 && connection0.config.id === tab.connectionId)
             ? connection0
             : this._connectionManager.getConnection(tab.connectionId);
         if (conn0?.config.readOnly) {
-            const writeCheck = checkWriteOperation(checkedQuery, conn0.config.type);
+            const writeCheck = checkWriteOperation(finalQuery, conn0.config.type);
             if (writeCheck.isWrite) {
                 const connName = conn0.config.name;
                 vscode.window.showWarningMessage(
@@ -398,17 +398,11 @@ export class QueryTabPanel {
             return;
         }
 
-        // 파라미터 치환
-        let finalQuery = query;
-        if (paramValues) {
-            finalQuery = substituteParameters(query, paramValues);
-        }
-
         tab.isExecuting = true;
         tab.error = null;
-        this._update();
 
         try {
+            this._update();
             const connection = await this._connectionManager.ensureConnection(tab.connectionId);
 
             const startTime = Date.now();

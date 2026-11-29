@@ -323,6 +323,44 @@ suite('ConnectionManager execution and persistence', () => {
         }
     });
 
+    test('a parameter submission releases the execution lock if rendering the busy state fails', async () => {
+        const { manager, context } = createManager([sqlite('param-tab')]);
+        const i18n = I18n.getInstance(context);
+        await i18n.initialize();
+        const history = new QueryHistoryProvider(context, i18n);
+        let panel: QueryTabPanel | undefined;
+        try {
+            await manager.ensureConnection('param-tab');
+            const queryPanel = QueryTabPanel.createOrShow(vscode.Uri.file(context.extensionPath), manager, i18n, history);
+            panel = queryPanel;
+            const tab = queryPanel['_tabs'][0];
+            tab.query = 'SELECT {{value}} AS value';
+            await queryPanel['_executeQuery'](tab.id);
+            assert.strictEqual(tab.isExecuting, false);
+            assert.strictEqual(history.getHistory().length, 0);
+
+            const update = queryPanel['_update'].bind(queryPanel);
+            queryPanel['_update'] = () => {
+                queryPanel['_update'] = update;
+                throw new Error('Fixture busy state render failed');
+            };
+            const [attempt] = await Promise.allSettled([queryPanel['_executeQuery'](tab.id, { value: '2' })]);
+            assert.strictEqual(tab.isExecuting, false);
+            assert.strictEqual(attempt.status, 'fulfilled');
+            assert.match(tab.error || '', /Fixture busy state render failed/);
+
+            await queryPanel['_executeQuery'](tab.id, { value: '3' });
+            assert.strictEqual(tab.error, null);
+            assert.strictEqual(tab.isExecuting, false);
+            assert.deepStrictEqual(tab.results?.rows, [{ value: 3 }]);
+            assert.deepStrictEqual(history.getHistory().map(entry => entry.status), ['success', 'error']);
+        } finally {
+            panel?.dispose();
+            await manager.disconnect();
+            manager.dispose();
+        }
+    });
+
     test('Query tabs isolate reconnect failures and release busy state even if history storage fails', async () => {
         const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dbunny-query-recovery-'));
         const { manager, context } = createManager([
