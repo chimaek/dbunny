@@ -350,7 +350,7 @@ export class QueryTabPanel {
 
     private async _executeQuery(tabId: string, paramValues?: Record<string, string>): Promise<void> {
         const tab = this._tabs.find(t => t.id === tabId);
-        if (!tab) { return; }
+        if (!tab || tab.isExecuting) { return; }
 
         if (!tab.connectionId) {
             vscode.window.showWarningMessage(this._i18n.t('queryTabs.noConnectionSelected'));

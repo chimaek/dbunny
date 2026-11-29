@@ -275,6 +275,54 @@ suite('ConnectionManager execution and persistence', () => {
         }
     });
 
+    test('a busy query tab ignores repeated execution requests and accepts a new query after failure', async () => {
+        const { manager, context } = createManager([sqlite('busy-tab')]);
+        const i18n = I18n.getInstance(context);
+        await i18n.initialize();
+        const history = new QueryHistoryProvider(context, i18n);
+        let panel: QueryTabPanel | undefined;
+        let release!: () => void;
+        const connectionGate = new Promise<void>(resolve => { release = resolve; });
+        try {
+            await manager.ensureConnection('busy-tab');
+            const resolveConnection = manager.ensureConnection.bind(manager);
+            let connectionRequests = 0;
+            manager.ensureConnection = async id => {
+                connectionRequests++;
+                await connectionGate;
+                return resolveConnection(id);
+            };
+
+            panel = QueryTabPanel.createOrShow(vscode.Uri.file(context.extensionPath), manager, i18n, history);
+            const tab = panel['_tabs'][0];
+            const badQuery = 'SELECT value FROM missing_fixture_table';
+            tab.query = badQuery;
+            const first = panel['_executeQuery'](tab.id);
+            const duplicate = panel['_executeQuery'](tab.id);
+            const parameterSubmit = panel['_executeQuery'](tab.id, {});
+            const requestsWhileBusy = connectionRequests;
+
+            release();
+            await Promise.all([first, duplicate, parameterSubmit]);
+            assert.strictEqual(requestsWhileBusy, 1);
+            assert.match(tab.error || '', /no such table/i);
+            assert.strictEqual(tab.isExecuting, false);
+            assert.strictEqual(history.getHistory().length, 1);
+
+            tab.query = 'SELECT 1 AS value';
+            await panel['_executeQuery'](tab.id);
+            assert.strictEqual(tab.error, null);
+            assert.strictEqual(tab.isExecuting, false);
+            assert.strictEqual(tab.results?.rows[0].value, 1);
+            assert.deepStrictEqual(history.getHistory().map(entry => entry.status), ['success', 'error']);
+        } finally {
+            release();
+            panel?.dispose();
+            await manager.disconnect();
+            manager.dispose();
+        }
+    });
+
     test('Query tabs isolate reconnect failures and release busy state even if history storage fails', async () => {
         const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dbunny-query-recovery-'));
         const { manager, context } = createManager([
