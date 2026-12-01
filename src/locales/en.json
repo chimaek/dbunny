@@ -60,6 +60,7 @@
     "connecting": "Connecting...",
     "connected": "Connected to '{name}'",
     "connectionFailed": "Connection failed: {error}",
+    "connectionSwitchWhileExecuting": "Wait for the current query to finish, then try switching connections again.",
     "disconnected": "Disconnected",
     "disconnectFailed": "Disconnect failed: {error}",
     "executing": "Executing query...",

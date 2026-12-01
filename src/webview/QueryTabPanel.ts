@@ -312,37 +312,18 @@ export class QueryTabPanel {
             tab.connectionName = 'No Connection';
             tab.databaseName = null;
             tab.databases = [];
-        } else {
-            const connection = this._connectionManager.getConnection(connectionId);
-            if (connection) {
+        } else if (this._connectionManager.getConnection(connectionId)) {
+            try {
+                const connection = await this._connectionManager.ensureConnection(connectionId);
+                const databases = await connection.getDatabases().catch(() => []);
                 tab.connectionId = connectionId;
                 tab.connectionName = connection.config.name;
-
-                // Connect if not connected
-                if (!connection.isConnected()) {
-                    try {
-                        await this._connectionManager.connect(connectionId);
-                    } catch (error) {
-                        vscode.window.showErrorMessage(
-                            this._i18n.t('messages.connectionFailed', {
-                                error: error instanceof Error ? error.message : 'Unknown error'
-                            })
-                        );
-                    }
-                }
-
-                // connect() 후 activeConnection을 사용 (connect가 새 객체를 생성하므로)
-                const activeConn = this._connectionManager.getActiveConnection();
-                if (activeConn && activeConn.config.id === connectionId) {
-                    // 데이터베이스 목록 로드 및 기본 데이터베이스 설정
-                    try {
-                        tab.databases = await activeConn.getDatabases();
-                        tab.databaseName = activeConn.config.database || tab.databases[0] || null;
-                    } catch {
-                        tab.databases = [];
-                        tab.databaseName = activeConn.config.database || null;
-                    }
-                }
+                tab.databases = databases;
+                tab.databaseName = connection.config.database || databases[0] || null;
+            } catch (error) {
+                vscode.window.showErrorMessage(this._i18n.t('messages.connectionFailed', {
+                    error: error instanceof Error ? error.message : 'Unknown error'
+                }));
             }
         }
         this._update();
@@ -1529,7 +1510,7 @@ ${webviewArgumentScript()}
 
             container.innerHTML = \`
                 <div class="toolbar">
-                    <select class="connection-select" data-dbunny-change="setConnection(\${webviewArgument(tab.id)}, this.value)">
+                    <select id="tabConnectionSelect" class="connection-select" data-dbunny-change="setConnection(\${webviewArgument(tab.id)}, this.value)">
                         <option value="">-- Select Connection --</option>
                         \${connections.map(c => \`
                             <option value="\${c.id}" \${c.id === tab.connectionId ? 'selected' : ''}>
@@ -2286,6 +2267,8 @@ ${webviewArgumentScript()}
         }
 
         function setConnection(tabId, connectionId) {
+            const tab = tabs.find(entry => entry.id === tabId);
+            document.getElementById('tabConnectionSelect').value = tab?.connectionId || '';
             vscode.postMessage({ command: 'setConnection', tabId, connectionId });
         }
 

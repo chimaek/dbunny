@@ -234,6 +234,69 @@ suite('ConnectionManager execution and persistence', () => {
         }
     });
 
+    test('connection switches leave the active query and tab selection intact', async () => {
+        const a = sqlite('running-a');
+        const b = sqlite('running-b');
+        const { manager, context } = createManager([a, b]);
+        const i18n = I18n.getInstance(context);
+        await i18n.initialize();
+        let signalStart!: () => void;
+        let release!: () => void;
+        const started = new Promise<void>(resolve => { signalStart = resolve; });
+        const queryGate = new Promise<void>(resolve => { release = resolve; });
+        const query = 'SELECT 42 AS value';
+        let activeQuery: ReturnType<DatabaseConnection['executeQuery']> | undefined;
+        let panel: QueryTabPanel | undefined;
+        let connectsToB = 0;
+        const createProvider = manager['createProvider'].bind(manager);
+        manager['createProvider'] = config => {
+            const provider = createProvider(config);
+            if (config.id === a.id) {
+                const executeQuery = provider.executeQuery.bind(provider);
+                provider.executeQuery = async (sql, ...args) => {
+                    if (sql === query) {
+                        signalStart();
+                        await queryGate;
+                    }
+                    return executeQuery(sql, ...args);
+                };
+            } else if (config.id === b.id) {
+                const connect = provider.connect.bind(provider);
+                provider.connect = async () => { connectsToB++; await connect(); };
+            }
+            return provider;
+        };
+
+        try {
+            const connection = await manager.ensureConnection(a.id);
+            panel = QueryTabPanel.createOrShow(vscode.Uri.file(context.extensionPath), manager, i18n, new QueryHistoryProvider(context, i18n));
+            const tab = panel['_tabs'][0];
+            activeQuery = connection.executeQuery(query);
+            await started;
+
+            await assert.rejects(() => manager.connect(b.id), {
+                message: i18n.t('messages.connectionSwitchWhileExecuting')
+            });
+            await panel['_setTabConnection'](tab.id, b.id);
+            assert.strictEqual(tab.connectionId, a.id);
+            assert.strictEqual(manager.getActiveConnection(), connection);
+            assert.strictEqual(connectsToB, 0);
+
+            release();
+            assert.deepStrictEqual((await activeQuery).rows, [{ value: 42 }]);
+            await panel['_setTabConnection'](tab.id, b.id);
+            assert.strictEqual(tab.connectionId, b.id);
+            assert.strictEqual(manager.getActiveConnection()?.config.id, b.id);
+            assert.strictEqual(connectsToB, 1);
+        } finally {
+            release();
+            await activeQuery?.catch(() => undefined);
+            panel?.dispose();
+            await manager.disconnect();
+            manager.dispose();
+        }
+    });
+
     test('Query tabs execute against their own databases after A/B/A switches', async () => {
         const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dbunny-query-tabs-'));
         const { manager, context } = createManager([

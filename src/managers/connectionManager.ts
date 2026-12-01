@@ -9,8 +9,9 @@ import { RedisProvider } from '../providers/redisProvider';
 import { H2Provider } from '../providers/h2Provider';
 import { EncryptionService } from '../utils/encryption';
 import { CredentialStore } from '../utils/credentialStore';
-import { guardConnection } from '../utils/guardedConnection';
+import { guardConnection, hasPendingQueries } from '../utils/guardedConnection';
 import { toSafeConnectionError, type SafeConnectionError } from '../utils/connectionError';
+import { I18n } from '../utils/i18n';
 
 /**
  * Manages database connections using Factory Pattern
@@ -114,6 +115,9 @@ export class ConnectionManager {
             }
 
             if (this.activeConnection) {
+                if (hasPendingQueries(this.activeConnection)) {
+                    throw new Error(I18n.getInstance(this.context).t('messages.connectionSwitchWhileExecuting'));
+                }
                 await this.disconnect();
             }
 
