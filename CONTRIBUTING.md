@@ -5,18 +5,33 @@
 ## 작업 흐름
 
 1. 작업 폴더·브랜치·원격·직전 CI를 확인하고 기존 변경을 보존한다.
-2. 다음 명령으로 현재 하위 작업과 그 검증 기준을 확인한다.
+2. 다음 명령으로 `currentTask`부터 시작하는 작업 묶음과 선행 조건, 검증 기준을 확인한다.
 
 ```powershell
-node -e "const r=require('./docs/roadmap.json'); const p=r.parents.find(p=>p.units.some(u=>u.id===r.currentTask)); const release=p.kind==='release'?{title:p.title,plannedVersion:p.plannedVersion,scope:p.scope,validation:p.validation,policy:r.releasePolicy}:undefined; console.log(JSON.stringify({lastWork:r.lastWork,...p.units.find(u=>u.id===r.currentTask),release},null,2))"
+@'
+const r = require('./docs/roadmap.json');
+const parent = r.parents.find(p => p.units.some(u => u.id === r.currentTask));
+const batch = r.workBatches.find(ids => ids.includes(r.currentTask)) ?? [r.currentTask];
+const ids = batch.slice(batch.indexOf(r.currentTask));
+const units = ids.map(id => parent.units.find(u => u.id === id));
+const dependencies = new Set([...parent.dependsOn, ...units.flatMap(u => u.after)]);
+const pendingDependencies = [...dependencies].filter(id => !ids.includes(id) && r.progress[id]?.status !== 'DONE');
+const acceptance = ids.includes(parent.units.at(-1).id) ? parent.acceptance : undefined;
+const release = parent.kind === 'release' ? {
+  title: parent.title, plannedVersion: parent.plannedVersion, scope: parent.scope,
+  targetSchedule: parent.targetSchedule, policy: r.releasePolicy
+} : undefined;
+console.log(JSON.stringify({ lastWork: r.lastWork, targetMinutes: r.targetMinutes, units,
+  pendingDependencies, validation: parent.validation, acceptance, release }, null, 2));
+'@ | node
 ```
 
-3. 재현 입력과 기대 결과를 정하고 한 함수·한 상태 전이·한 오류 경계만 변경한다. 기본은 개발·로컬 확인 20~30분, 주 코드 파일 1개와 필요한 테스트다.
-4. 관련 검사를 통과한 뒤 변경·다음 currentTask·직전 lastWork(VERIFYING)를 함께 커밋·push한다. 실제 CI 성공이 완료 근거다. 다음 실행에서 확인한 결과는 다음 실제 변경과 함께 기록한다.
-5. 부모의 마지막 하위 작업에서 통합 완료 기준을 확인한다. 환경이 없거나 일이 크면 더 작은 후속 범위를 기록하고 멈춘다. 빈 커밋과 상태만 바꾸는 커밋은 만들지 않는다.
-6. 하위 작업에 `nextTask`가 있으면 해당 카드로 이동한다. 기능과 필수 CI가 통과한 배포 시점에는 `R…-1` 후보 준비·검증과 `R…-2` 게시·공개 확인을 차례로 진행한다. 게시 승인을 기다리는 동안 후보 SHA를 보존하고, 선행 조건을 충족한 독립 개발 작업은 이어갈 수 있다.
+3. 하루 한 묶음을 개발하고 로컬 검증한다. 목표는 30~45분이며, 같은 사용자 흐름과 검증 시나리오를 공유하는 연속 하위 작업을 `workBatches`에 최대 2개씩 묶는다. 묶음에 없는 작업은 단독으로 진행한다. 보통 주 코드 파일 1~2개와 필요한 테스트를 수정한다.
+4. 진행 전 묶음 밖의 선행 작업과 필수 CI를 확인한다. 묶음 안의 작업은 순서대로 끝내고 공통 검증은 한 번 실행한다. 부모의 마지막 하위 작업까지 끝내는 날에는 통합 완료 기준도 확인한다.
+5. 검증한 변경과 다음 `currentTask`, `lastWork(VERIFYING)`를 한 커밋으로 푸시한다. `lastWork.id`는 마지막으로 끝낸 ID이며 여러 작업을 끝냈으면 `lastWork.units`에도 ID를 기록한다. 시간이나 환경이 부족하면 검증을 마친 연속 작업만 기록하고 첫 미완료 ID에서 이어간다. CI 성공을 확인한 뒤 다음 실제 변경에서 완료 상태를 기록한다.
+6. 묶음 마지막 작업의 `nextTask`를 우선 확인한다. 선행 기능과 필수 CI가 통과하면 `R…-1` 후보 준비·검증을 진행하고, 승인 후 별도 작업으로 `R…-2` 게시·공개 확인을 한다. 게시 승인을 기다리는 동안 후보 SHA를 보존하고 선행 조건을 충족한 독립 개발 작업을 이어갈 수 있다.
 
-로그는 test-results에 보관하고 성공 요약 또는 실패한 부분만 확인한다. 커밋에는 하위 ID와 실제 변경을 설명한다. 일반 push와 Marketplace 게시를 구분한다.
+로그는 test-results에 보관하고 성공 요약 또는 실패한 부분만 확인한다. 커밋에는 완료한 하위 ID와 실제 변경을 적는다. 일반 push에서는 CI를 실행하고 Marketplace 게시는 승인한 후보에서 진행한다.
 
 ## 환경과 검증
 
