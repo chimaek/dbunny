@@ -297,6 +297,62 @@ suite('ConnectionManager execution and persistence', () => {
         }
     });
 
+    test('a connection can be switched after the last queued query fails', async () => {
+        const a = sqlite('failing-queue-a');
+        const b = sqlite('failing-queue-b');
+        const { manager, context } = createManager([a, b]);
+        const i18n = I18n.getInstance(context);
+        await i18n.initialize();
+        const switchError = { message: i18n.t('messages.connectionSwitchWhileExecuting') };
+        const firstQuery = 'SELECT value FROM missing_first_fixture';
+        const secondQuery = 'SELECT value FROM missing_second_fixture';
+        let releaseFirst!: () => void;
+        let releaseSecond!: () => void;
+        const firstGate = new Promise<void>(resolve => { releaseFirst = resolve; });
+        const secondGate = new Promise<void>(resolve => { releaseSecond = resolve; });
+        const expectedFailures: Promise<void>[] = [];
+        const createProvider = manager['createProvider'].bind(manager);
+        manager['createProvider'] = config => {
+            const provider = createProvider(config);
+            if (config.id === a.id) {
+                const execute = provider.executeQuery.bind(provider);
+                provider.executeQuery = async (query, ...args) => {
+                    if (query === firstQuery) { await firstGate; }
+                    if (query === secondQuery) { await secondGate; }
+                    return execute(query, ...args);
+                };
+            }
+            return provider;
+        };
+
+        try {
+            const connection = await manager.ensureConnection(a.id);
+            expectedFailures.push(
+                assert.rejects(connection.executeQuery(firstQuery), /no such table: missing_first_fixture/i),
+                assert.rejects(connection.executeQuery(secondQuery), /no such table: missing_second_fixture/i)
+            );
+            await assert.rejects(() => manager.connect(b.id), switchError);
+
+            releaseFirst();
+            await expectedFailures[0];
+            await assert.rejects(() => manager.connect(b.id), switchError);
+            assert.strictEqual(manager.getActiveConnection(), connection);
+
+            releaseSecond();
+            await expectedFailures[1];
+            const switched = await manager.ensureConnection(b.id);
+            assert.strictEqual(manager.getActiveConnection(), switched);
+            assert.strictEqual(switched.config.id, b.id);
+            assert.deepStrictEqual((await switched.executeQuery('SELECT 1 AS value')).rows, [{ value: 1 }]);
+        } finally {
+            releaseFirst();
+            releaseSecond();
+            await Promise.allSettled(expectedFailures);
+            await manager.disconnect();
+            manager.dispose();
+        }
+    });
+
     test('Query tabs execute against their own databases after A/B/A switches', async () => {
         const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dbunny-query-tabs-'));
         const { manager, context } = createManager([
