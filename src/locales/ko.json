@@ -192,6 +192,7 @@
     "noConnectionSelected": "이 탭에 연결을 선택해주세요",
     "newTab": "새 탭",
     "closeTab": "탭 닫기",
+    "closeTabWhileExecuting": "쿼리가 끝난 뒤 이 탭을 닫아 주세요.",
     "renameTab": "탭 이름 변경",
     "executeQuery": "쿼리 실행",
     "formatQuery": "쿼리 포맷",

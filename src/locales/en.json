@@ -192,6 +192,7 @@
     "noConnectionSelected": "Please select a connection for this tab",
     "newTab": "New Tab",
     "closeTab": "Close Tab",
+    "closeTabWhileExecuting": "Wait for the query to finish, then close this tab.",
     "renameTab": "Rename Tab",
     "executeQuery": "Execute Query",
     "formatQuery": "Format Query",

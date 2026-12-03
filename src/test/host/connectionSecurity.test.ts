@@ -394,6 +394,77 @@ suite('ConnectionManager execution and persistence', () => {
         }
     });
 
+    test('running query tabs stay open until execution settles and native disposal skips rendering', async () => {
+        const { manager, context } = createManager([sqlite('closing-tab')]);
+        const i18n = I18n.getInstance(context);
+        await i18n.initialize();
+        const history = new QueryHistoryProvider(context, i18n);
+        const warnings: string[] = [];
+        const showWarning = vscode.window.showWarningMessage;
+        vscode.window.showWarningMessage = async (message: string) => { warnings.push(message); return undefined; };
+        let panel: QueryTabPanel | undefined;
+        try {
+            await manager.ensureConnection('closing-tab');
+            const ensureConnection = manager.ensureConnection.bind(manager);
+            let gate = Promise.resolve();
+            manager.ensureConnection = async id => {
+                await gate;
+                return ensureConnection(id);
+            };
+            const startPaused = (queryPanel: QueryTabPanel, tabId: string) => {
+                let release!: () => void;
+                gate = new Promise<void>(resolve => { release = resolve; });
+                return { release, query: queryPanel['_executeQuery'](tabId) };
+            };
+
+            const queryPanel = QueryTabPanel.createOrShow(vscode.Uri.file(context.extensionPath), manager, i18n, history);
+            panel = queryPanel;
+            const anchor = queryPanel['_tabs'][0];
+            for (const [sql, status] of [
+                ['SELECT 1 AS value', 'success'],
+                ['SELECT value FROM missing_fixture_table', 'error']
+            ]) {
+                queryPanel.addNewTab();
+                const tab = queryPanel['_tabs'][1];
+                tab.query = sql;
+                const running = startPaused(queryPanel, tab.id);
+                try {
+                    assert.strictEqual(tab.isExecuting, true);
+                    queryPanel['_closeTab'](tab.id);
+                    assert.deepStrictEqual(queryPanel['_tabs'].map(item => item.id), [anchor.id, tab.id]);
+                    assert.strictEqual(queryPanel['_activeTabId'], tab.id);
+                } finally {
+                    running.release();
+                    await running.query;
+                }
+
+                assert.strictEqual(history.getHistory()[0].status, status);
+                assert.strictEqual(tab.isExecuting, false);
+                queryPanel['_closeTab'](tab.id);
+                assert.deepStrictEqual(queryPanel['_tabs'].map(item => item.id), [anchor.id]);
+                assert.strictEqual(queryPanel['_activeTabId'], anchor.id);
+            }
+            assert.deepStrictEqual(warnings, Array(2).fill(i18n.t('queryTabs.closeTabWhileExecuting')));
+
+            anchor.query = 'SELECT 2 AS value';
+            const running = startPaused(queryPanel, anchor.id);
+            try {
+                queryPanel['_panel'].dispose();
+            } finally {
+                running.release();
+                await running.query;
+            }
+            assert.strictEqual(anchor.isExecuting, false);
+            assert.strictEqual(history.getHistory()[0].status, 'success');
+            assert.strictEqual(QueryTabPanel.currentPanel, undefined);
+        } finally {
+            vscode.window.showWarningMessage = showWarning;
+            panel?.dispose();
+            await manager.disconnect();
+            manager.dispose();
+        }
+    });
+
     test('a busy query tab ignores repeated execution requests and accepts a new query after failure', async () => {
         const { manager, context } = createManager([sqlite('busy-tab')]);
         const i18n = I18n.getInstance(context);

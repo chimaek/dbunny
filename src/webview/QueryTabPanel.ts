@@ -54,6 +54,7 @@ export class QueryTabPanel {
     private _tabs: QueryTab[] = [];
     private _activeTabId: string | null = null;
     private _tabCounter = 0;
+    private _disposed = false;
 
     private constructor(
         panel: vscode.WebviewPanel,
@@ -269,6 +270,10 @@ export class QueryTabPanel {
     private _closeTab(tabId: string): void {
         const index = this._tabs.findIndex(t => t.id === tabId);
         if (index === -1) { return; }
+        if (this._tabs[index].isExecuting) {
+            vscode.window.showWarningMessage(this._i18n.t('queryTabs.closeTabWhileExecuting'));
+            return;
+        }
 
         this._tabs.splice(index, 1);
 
@@ -621,6 +626,7 @@ export class QueryTabPanel {
     }
 
     private _update(): void {
+        if (this._disposed) { return; }
         this._panel.webview.html = secureWebviewHtml(this._getHtmlContent(), this._panel.webview, this._nonce);
     }
 
@@ -2245,8 +2251,6 @@ ${webviewArgumentScript()}
         }
 
         function closeTab(tabId) {
-            // Cleanup column state to prevent memory leak
-            delete tabColumnState[tabId];
             vscode.postMessage({ command: 'closeTab', tabId });
         }
 
@@ -2604,6 +2608,8 @@ ${webviewArgumentScript()}
     }
 
     public dispose(): void {
+        if (this._disposed) { return; }
+        this._disposed = true;
         QueryTabPanel.currentPanel = undefined;
         this._panel.dispose();
         while (this._disposables.length) {
