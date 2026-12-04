@@ -22,6 +22,8 @@ import {
 } from '../utils/resultPin';
 import { checkWriteOperation } from '../utils/readOnlyGuard';
 
+const INITIAL_QUERY = '-- Write your SQL query here\n\n';
+
 interface QueryTab {
     id: string;
     name: string;
@@ -55,6 +57,7 @@ export class QueryTabPanel {
     private _activeTabId: string | null = null;
     private _tabCounter = 0;
     private _disposed = false;
+    private readonly _confirmingClose = new Set<string>();
 
     private constructor(
         panel: vscode.WebviewPanel,
@@ -70,6 +73,9 @@ export class QueryTabPanel {
         this._createNewTab();
 
         this._panel.onDidDispose(() => this.dispose(), null, this._disposables);
+        this._disposables.push(vscode.commands.registerCommand('dbunny.closeQueryTab', async () => {
+            if (this._activeTabId) { await this._closeTab(this._activeTabId); }
+        }));
 
         this._panel.webview.onDidReceiveMessage(
             async (message) => {
@@ -79,7 +85,7 @@ export class QueryTabPanel {
                         break;
                     }
                     case 'closeTab': {
-                        this._closeTab(message.tabId);
+                        await this._closeTab(message.tabId);
                         break;
                     }
                     case 'switchTab': {
@@ -232,7 +238,7 @@ export class QueryTabPanel {
         const tab: QueryTab = {
             id: `tab-${Date.now()}-${this._tabCounter}`,
             name: `Query ${this._tabCounter}`,
-            query: '-- Write your SQL query here\n\n',
+            query: INITIAL_QUERY,
             connectionId: null,
             connectionName: 'No Connection',
             databaseName: null,
@@ -267,14 +273,37 @@ export class QueryTabPanel {
         this._update();
     }
 
-    private _closeTab(tabId: string): void {
-        const index = this._tabs.findIndex(t => t.id === tabId);
-        if (index === -1) { return; }
-        if (this._tabs[index].isExecuting) {
+    private async _closeTab(tabId: string): Promise<void> {
+        const tab = this._tabs.find(t => t.id === tabId);
+        if (!tab || this._disposed || this._confirmingClose.has(tabId)) { return; }
+        if (tab.isExecuting) {
             vscode.window.showWarningMessage(this._i18n.t('queryTabs.closeTabWhileExecuting'));
             return;
         }
 
+        const draft = tab.query;
+        const trimmed = draft.trim();
+        if (trimmed && trimmed !== INITIAL_QUERY.trim()) {
+            const keepEditing: vscode.MessageItem = { title: this._i18n.t('queryTabs.keepEditing'), isCloseAffordance: true };
+            const discard: vscode.MessageItem = { title: this._i18n.t('queryTabs.discardDraft') };
+            this._confirmingClose.add(tabId);
+            try {
+                const choice = await vscode.window.showWarningMessage(
+                    this._i18n.t('queryTabs.discardDraftConfirm', { name: tab.name }),
+                    { modal: true }, keepEditing, discard
+                );
+                if (this._disposed) { return; }
+                if (choice !== discard || tab.query !== draft) {
+                    this._panel.webview.postMessage({ command: 'focusQueryEditor', tabId });
+                    return;
+                }
+            } finally {
+                this._confirmingClose.delete(tabId);
+            }
+        }
+
+        const index = this._tabs.indexOf(tab);
+        if (index === -1 || tab.isExecuting) { return; }
         this._tabs.splice(index, 1);
 
         if (this._tabs.length === 0) {
@@ -303,7 +332,7 @@ export class QueryTabPanel {
 
     private _updateQuery(tabId: string, query: string): void {
         const tab = this._tabs.find(t => t.id === tabId);
-        if (tab) {
+        if (tab && typeof query === 'string') {
             tab.query = query;
         }
     }
@@ -2567,6 +2596,8 @@ ${webviewArgumentScript()}
             } else if (message.command === 'variableDataUpdated') {
                 currentConnectionData = message.connectionData;
                 renderParameterDialog();
+            } else if (message.command === 'focusQueryEditor' && message.tabId === activeTabId) {
+                document.getElementById('queryEditor')?.focus();
             }
         });
 
@@ -2575,12 +2606,6 @@ ${webviewArgumentScript()}
             if (event.ctrlKey && event.key === 't') {
                 event.preventDefault();
                 newTab();
-            }
-            if (event.ctrlKey && event.key === 'w') {
-                event.preventDefault();
-                if (activeTabId) {
-                    closeTab(activeTabId);
-                }
             }
         });
 

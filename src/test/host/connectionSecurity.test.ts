@@ -426,11 +426,12 @@ suite('ConnectionManager execution and persistence', () => {
             ]) {
                 queryPanel.addNewTab();
                 const tab = queryPanel['_tabs'][1];
+                const initialQuery = tab.query;
                 tab.query = sql;
                 const running = startPaused(queryPanel, tab.id);
                 try {
                     assert.strictEqual(tab.isExecuting, true);
-                    queryPanel['_closeTab'](tab.id);
+                    await queryPanel['_closeTab'](tab.id);
                     assert.deepStrictEqual(queryPanel['_tabs'].map(item => item.id), [anchor.id, tab.id]);
                     assert.strictEqual(queryPanel['_activeTabId'], tab.id);
                 } finally {
@@ -440,7 +441,8 @@ suite('ConnectionManager execution and persistence', () => {
 
                 assert.strictEqual(history.getHistory()[0].status, status);
                 assert.strictEqual(tab.isExecuting, false);
-                queryPanel['_closeTab'](tab.id);
+                queryPanel['_updateQuery'](tab.id, initialQuery);
+                await queryPanel['_closeTab'](tab.id);
                 assert.deepStrictEqual(queryPanel['_tabs'].map(item => item.id), [anchor.id]);
                 assert.strictEqual(queryPanel['_activeTabId'], anchor.id);
             }
@@ -461,6 +463,74 @@ suite('ConnectionManager execution and persistence', () => {
             vscode.window.showWarningMessage = showWarning;
             panel?.dispose();
             await manager.disconnect();
+            manager.dispose();
+        }
+    });
+
+    test('closing an edited query requires confirmation for the current draft', async () => {
+        const { manager, context } = createManager();
+        const i18n = I18n.getInstance(context);
+        await i18n.initialize();
+        const keepEditing = i18n.t('queryTabs.keepEditing');
+        const discard = i18n.t('queryTabs.discardDraft');
+        let choice = keepEditing;
+        let prompts = 0;
+        let response = Promise.resolve();
+        const showWarning = vscode.window.showWarningMessage;
+        vscode.window.showWarningMessage = (async (_message: string, options: vscode.MessageOptions, ...items: vscode.MessageItem[]) => {
+            prompts++;
+            assert.ok(options.modal);
+            assert.equal(items.find(item => item.isCloseAffordance)?.title, keepEditing);
+            await response;
+            return items.find(item => item.title === choice);
+        }) as typeof showWarning;
+
+        let panel: QueryTabPanel | undefined;
+        try {
+            await manager.ready;
+            const editor = QueryTabPanel.createOrShow(vscode.Uri.file(context.extensionPath), manager, i18n, new QueryHistoryProvider(context, i18n));
+            panel = editor;
+            const draft = editor['_tabs'][0];
+            editor.addNewTab();
+            const clean = editor['_tabs'][1];
+            const initialQuery = clean.query;
+            editor['_updateQuery'](clean.id, 'SELECT 42');
+            editor['_renameTab'](clean.id, 'Renamed tab');
+            editor['_clearResults'](clean.id);
+            editor['_updateQuery'](clean.id, initialQuery);
+            await editor['_closeTab'](clean.id);
+            assert.deepEqual(editor['_tabs'], [draft]);
+            assert.equal(prompts, 0);
+
+            editor['_updateQuery'](draft.id, 'SELECT 1');
+            await vscode.commands.executeCommand('dbunny.closeQueryTab');
+            assert.deepEqual(editor['_tabs'], [draft]);
+            assert.equal(draft.query, 'SELECT 1');
+            assert.equal(prompts, 1);
+
+            let finish!: () => void;
+            response = new Promise<void>(resolve => { finish = resolve; });
+            choice = discard;
+            const closing = editor['_closeTab'](draft.id);
+            try {
+                await editor['_closeTab'](draft.id);
+                assert.equal(prompts, 2);
+                editor['_updateQuery'](draft.id, 'SELECT 2');
+            } finally {
+                finish();
+                await closing;
+            }
+            assert.deepEqual(editor['_tabs'], [draft]);
+            assert.equal(draft.query, 'SELECT 2');
+
+            editor.addNewTab();
+            const sibling = editor['_tabs'][1];
+            await editor['_closeTab'](draft.id);
+            assert.equal(prompts, 3);
+            assert.deepEqual(editor['_tabs'], [sibling]);
+        } finally {
+            vscode.window.showWarningMessage = showWarning;
+            panel?.dispose();
             manager.dispose();
         }
     });

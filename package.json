@@ -671,6 +671,12 @@
         "command": "dbunny.openQueryTabs",
         "key": "ctrl+alt+t",
         "mac": "cmd+alt+t"
+      },
+      {
+        "command": "dbunny.closeQueryTab",
+        "key": "ctrl+w",
+        "mac": "cmd+w",
+        "when": "activeWebviewPanelId == 'dbunnyQueryTabs'"
       }
     ],
     "configuration": {
