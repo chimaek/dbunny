@@ -203,6 +203,7 @@
   },
   "status": {
     "connected": "Connected to {name}",
+    "connecting": "Connecting to {name}…",
     "disconnected": "Not connected"
   },
   "validation": {

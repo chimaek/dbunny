@@ -51,35 +51,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     // Register SQL autocomplete provider
     registerCompletionProvider(context, connectionManager);
 
-    // Create status bar item
-    const statusBarItem = vscode.window.createStatusBarItem(
-        vscode.StatusBarAlignment.Right,
-        100
+    context.subscriptions.push(
+        createConnectionStatusBar(connectionManager, i18n),
+        connectionManager.onDidChangeConnection(() => connectionTreeProvider.refresh())
     );
-    statusBarItem.text = '$(database) DBunny: Disconnected';
-    statusBarItem.tooltip = i18n.t('status.disconnected');
-    statusBarItem.command = 'dbunny.addConnection';
-    statusBarItem.show();
-    context.subscriptions.push(statusBarItem);
-
-    // Listen for connection changes and track disposable
-    const connectionChangeDisposable = connectionManager.onDidChangeConnection((connection) => {
-        if (connection) {
-            const colorLabel = connection.config.color?.label;
-            const colorDot = connection.config.color ? '●' : '';
-            const nameDisplay = colorLabel ? `${colorLabel}: ${connection.config.name}` : connection.config.name;
-            statusBarItem.text = `$(database) ${colorDot} DBunny: ${nameDisplay}`;
-            statusBarItem.tooltip = i18n.t('status.connected', { name: connection.config.name });
-            // 상태 바 색상 — 연결 컬러가 있으면 적용
-            statusBarItem.color = connection.config.color?.hex || undefined;
-        } else {
-            statusBarItem.text = '$(database) DBunny: Disconnected';
-            statusBarItem.tooltip = i18n.t('status.disconnected');
-            statusBarItem.color = undefined;
-        }
-        connectionTreeProvider.refresh();
-    });
-    context.subscriptions.push(connectionChangeDisposable);
 
     // Register cleanup on deactivation
     context.subscriptions.push({
@@ -91,6 +66,25 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
     // Show welcome message
     vscode.window.showInformationMessage(i18n.t('messages.welcome'));
+}
+
+export function createConnectionStatusBar(manager: ConnectionManager, i18n: I18n): vscode.Disposable {
+    const item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+    const icons = { connecting: 'loading~spin', connected: 'check', disconnected: 'debug-disconnect' };
+    const render = () => {
+        const status = manager.getConnectionStatus();
+        const color = status.state === 'connected' ? manager.getActiveConnection()?.config.color : undefined;
+        const label = status.state === 'disconnected'
+            ? i18n.t('status.disconnected')
+            : i18n.t(`status.${status.state}`, { name: color?.label ? `${color.label}: ${status.name}` : status.name });
+        item.text = `$(${icons[status.state]}) DBunny: ${label}`;
+        item.tooltip = label;
+        item.color = color?.hex;
+    };
+    item.command = 'dbunny.addConnection';
+    render();
+    item.show();
+    return vscode.Disposable.from(item, manager.onDidChangeConnectionStatus(render));
 }
 
 export function deactivate(): void {

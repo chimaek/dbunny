@@ -9,6 +9,7 @@ import { QueryTabPanel } from '../../webview/QueryTabPanel';
 import { QueryHistoryProvider } from '../../views/queryHistoryView';
 import { SavedQueriesProvider } from '../../views/savedQueriesView';
 import { I18n } from '../../utils/i18n';
+import { createConnectionStatusBar } from '../../extension';
 
 function createManager(connections: ConnectionConfig[] = []) {
     const state = new Map<string, unknown>([['dbunny.connections', connections]]);
@@ -348,6 +349,81 @@ suite('ConnectionManager execution and persistence', () => {
             releaseFirst();
             releaseSecond();
             await Promise.allSettled(expectedFailures);
+            await manager.disconnect();
+            manager.dispose();
+        }
+    });
+
+    test('query badges and the status bar follow connection attempts, failure and disconnect', async () => {
+        const { manager, context } = createManager([sqlite('status-a'), sqlite('status-b'), sqlite('failed')]);
+        const i18n = I18n.getInstance(context);
+        await i18n.initialize();
+        let release!: () => void;
+        let signalAttempt!: () => void;
+        const gate = new Promise<void>(resolve => { release = resolve; });
+        const attempting = new Promise<void>(resolve => { signalAttempt = resolve; });
+        const createProvider = manager['createProvider'].bind(manager);
+        manager['createProvider'] = config => {
+            const provider = createProvider(config);
+            if (config.id === 'failed') {
+                provider.connect = async () => {
+                    signalAttempt();
+                    await gate;
+                    throw new Error('Fixture connection failed');
+                };
+            }
+            return provider;
+        };
+
+        let bar!: vscode.StatusBarItem;
+        const createItem = vscode.window.createStatusBarItem;
+        vscode.window.createStatusBarItem = () => (bar = createItem(vscode.StatusBarAlignment.Right, 100));
+        let statusBar: vscode.Disposable;
+        try {
+            statusBar = createConnectionStatusBar(manager, i18n);
+        } finally {
+            vscode.window.createStatusBarItem = createItem;
+        }
+        let panel: QueryTabPanel | undefined;
+        let attempted: Promise<void> | undefined;
+        const disconnected = i18n.t('status.disconnected');
+        const connected = (name: string) => i18n.t('status.connected', { name });
+        try {
+            assert.equal(bar.tooltip, disconnected);
+            await manager.connect('status-a');
+            panel = QueryTabPanel.createOrShow(vscode.Uri.file(context.extensionPath), manager, i18n, new QueryHistoryProvider(context, i18n));
+            const [first] = panel['_tabs'];
+            panel.addNewTab();
+            panel['_switchTab'](first.id);
+            assert.deepEqual(panel['_getConnectionBadge'](), { state: 'connected', label: connected('status-a') });
+            assert.equal(bar.tooltip, connected('status-a'));
+
+            attempted = assert.rejects(manager.connect('failed'), /Fixture connection failed/);
+            await attempting;
+            const connecting = i18n.t('status.connecting', { name: 'failed' });
+            assert.deepEqual(panel['_getConnectionBadge'](), { state: 'connecting', label: connecting });
+            assert.equal(bar.tooltip, connecting);
+
+            release();
+            await attempted;
+            assert.equal(bar.tooltip, disconnected);
+            assert.deepEqual(panel['_getConnectionBadge'](), { state: 'disconnected', label: `status-a · ${disconnected}` });
+
+            await panel['_setTabConnection'](first.id, 'status-b');
+            assert.deepEqual(panel['_getConnectionBadge'](), { state: 'connected', label: connected('status-b') });
+            panel['_switchTab'](panel['_tabs'][1].id);
+            assert.equal(bar.tooltip, connected('status-b'));
+            assert.deepEqual(panel['_getConnectionBadge'](), { state: 'disconnected', label: `status-a · ${disconnected}` });
+
+            await manager.disconnect();
+            panel['_switchTab'](first.id);
+            assert.equal(bar.tooltip, disconnected);
+            assert.deepEqual(panel['_getConnectionBadge'](), { state: 'disconnected', label: `status-b · ${disconnected}` });
+        } finally {
+            release();
+            await attempted?.catch(() => undefined);
+            panel?.dispose();
+            statusBar.dispose();
             await manager.disconnect();
             manager.dispose();
         }

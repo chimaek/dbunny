@@ -13,12 +13,17 @@ import { guardConnection, hasPendingQueries } from '../utils/guardedConnection';
 import { toSafeConnectionError, type SafeConnectionError } from '../utils/connectionError';
 import { I18n } from '../utils/i18n';
 
+export type ConnectionStatus =
+    | { state: 'connecting' | 'connected'; id: string; name: string }
+    | { state: 'disconnected' };
+
 /**
  * Manages database connections using Factory Pattern
  */
 export class ConnectionManager {
     private connections: Map<string, DatabaseConnection> = new Map();
     private activeConnection: DatabaseConnection | null = null;
+    private connectingConnection: Pick<ConnectionConfig, 'id' | 'name'> | undefined;
     private pendingConnectionChange: Promise<void> = Promise.resolve();
     private encryptionService: EncryptionService;
     private credentialStore: CredentialStore;
@@ -28,6 +33,9 @@ export class ConnectionManager {
 
     private readonly _onDidChangeConnection = new vscode.EventEmitter<DatabaseConnection | null>();
     readonly onDidChangeConnection = this._onDidChangeConnection.event;
+
+    private readonly _onDidChangeConnectionStatus = new vscode.EventEmitter<void>();
+    readonly onDidChangeConnectionStatus = this._onDidChangeConnectionStatus.event;
 
     private readonly _onDidChangeConnections = new vscode.EventEmitter<void>();
     readonly onDidChangeConnections = this._onDidChangeConnections.event;
@@ -114,25 +122,30 @@ export class ConnectionManager {
                 return;
             }
 
-            if (this.activeConnection) {
-                if (hasPendingQueries(this.activeConnection)) {
-                    throw new Error(I18n.getInstance(this.context).t('messages.connectionSwitchWhileExecuting'));
-                }
-                await this.disconnect();
+            if (this.activeConnection && hasPendingQueries(this.activeConnection)) {
+                throw new Error(I18n.getInstance(this.context).t('messages.connectionSwitchWhileExecuting'));
             }
 
-            const decryptedConfig = await this.credentialStore.resolve(connection.config);
-            const nextConnection = this.createConnection(decryptedConfig);
+            this.connectingConnection = { id: connectionId, name: connection.config.name };
+            this._onDidChangeConnectionStatus.fire();
             try {
-                await nextConnection.connect();
-            } catch (error) {
-                await nextConnection.disconnect();
-                throw error;
-            }
+                await this.disconnect();
+                const decryptedConfig = await this.credentialStore.resolve(connection.config);
+                const nextConnection = this.createConnection(decryptedConfig);
+                try {
+                    await nextConnection.connect();
+                } catch (error) {
+                    await nextConnection.disconnect();
+                    throw error;
+                }
 
-            this.activeConnection = nextConnection;
-            this._selectedDatabase = decryptedConfig.database;
-            this._onDidChangeConnection.fire(nextConnection);
+                this.activeConnection = nextConnection;
+                this._selectedDatabase = decryptedConfig.database;
+                this._onDidChangeConnection.fire(nextConnection);
+            } finally {
+                this.connectingConnection = undefined;
+                this._onDidChangeConnectionStatus.fire();
+            }
         });
     }
 
@@ -145,6 +158,7 @@ export class ConnectionManager {
             this.activeConnection = null;
             this._selectedDatabase = undefined;
             this._onDidChangeConnection.fire(null);
+            if (!this.connectingConnection) { this._onDidChangeConnectionStatus.fire(); }
         }
     }
 
@@ -290,6 +304,17 @@ export class ConnectionManager {
      */
     getActiveConnection(): DatabaseConnection | null {
         return this.activeConnection;
+    }
+
+    getConnectionStatus(): ConnectionStatus {
+        if (this.connectingConnection) {
+            return { state: 'connecting', ...this.connectingConnection };
+        }
+        if (this.activeConnection?.isConnected()) {
+            const { id, name } = this.activeConnection.config;
+            return { state: 'connected', id, name };
+        }
+        return { state: 'disconnected' };
     }
 
     /** 저장용 객체 대신 요청한 ID의 실제 연결을 확보한다. */
@@ -597,6 +622,7 @@ export class ConnectionManager {
 
         // Dispose event emitters
         this._onDidChangeConnection.dispose();
+        this._onDidChangeConnectionStatus.dispose();
         this._onDidChangeConnections.dispose();
     }
 }

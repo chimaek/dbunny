@@ -1,6 +1,6 @@
 import { createNonce, secureWebviewHtml, serializeForWebview, webviewArgumentScript, webviewEventScript } from '../utils/webviewSecurity';
 import * as vscode from 'vscode';
-import { ConnectionManager } from '../managers/connectionManager';
+import { ConnectionManager, type ConnectionStatus } from '../managers/connectionManager';
 import { I18n } from '../utils/i18n';
 import { QueryHistoryProvider } from '../views/queryHistoryView';
 import {
@@ -73,6 +73,9 @@ export class QueryTabPanel {
         this._createNewTab();
 
         this._panel.onDidDispose(() => this.dispose(), null, this._disposables);
+        this._disposables.push(this._connectionManager.onDidChangeConnectionStatus(() => {
+            this._panel.webview.postMessage({ command: 'connectionBadge', badge: this._getConnectionBadge() });
+        }));
         this._disposables.push(vscode.commands.registerCommand('dbunny.closeQueryTab', async () => {
             if (this._activeTabId) { await this._closeTab(this._activeTabId); }
         }));
@@ -638,6 +641,19 @@ export class QueryTabPanel {
         }
     }
 
+    private _getConnectionBadge(): { state: ConnectionStatus['state']; label: string } {
+        const status = this._connectionManager.getConnectionStatus();
+        if (status.state === 'connecting') {
+            return { state: 'connecting', label: this._i18n.t('status.connecting', { name: status.name }) };
+        }
+        const tab = this._tabs.find(item => item.id === this._activeTabId);
+        if (status.state === 'connected' && status.id === tab?.connectionId) {
+            return { state: 'connected', label: this._i18n.t('status.connected', { name: status.name }) };
+        }
+        const disconnected = this._i18n.t('status.disconnected');
+        return { state: 'disconnected', label: tab?.connectionId ? `${tab.connectionName} · ${disconnected}` : disconnected };
+    }
+
     private _sendConnections(): void {
         const connections = this._connectionManager.getAllConnections().map(c => ({
             id: c.config.id,
@@ -661,6 +677,7 @@ export class QueryTabPanel {
 
     private _getHtmlContent(): string {
         const tabsJson = serializeForWebview(this._tabs);
+        const connectionBadgeJson = serializeForWebview(this._getConnectionBadge());
         const activeTabId = this._activeTabId;
         const connectionsJson = serializeForWebview(
             this._connectionManager.getAllConnections().map(c => ({
@@ -1497,6 +1514,7 @@ ${webviewArgumentScript()}
         const vscode = acquireVsCodeApi();
         let tabs = ${tabsJson};
         let activeTabId = '${activeTabId}';
+        let connectionBadge = ${connectionBadgeJson};
         let connections = [];
         let readOnlyMap = {};
         let colorMap = {};
@@ -1562,7 +1580,7 @@ ${webviewArgumentScript()}
                             \`).join('')}
                         </select>
                     \` : ''}
-                    <span class="connection-badge \${tab.connectionId ? 'connected' : ''}" \${colorMap[tab.connectionId] ? 'style="background:' + colorMap[tab.connectionId].hex + '22;color:' + colorMap[tab.connectionId].hex + ';border:1px solid ' + colorMap[tab.connectionId].hex + '44"' : ''}>\${colorMap[tab.connectionId] ? '<span style="color:' + colorMap[tab.connectionId].hex + '">●</span> ' : ''}\${escapeHtml(tab.connectionName)}</span>
+                    <span id="queryConnectionBadge" class="connection-badge" role="status"></span>
                     <div class="toolbar-spacer"></div>
                     <span class="keyboard-hint">Ctrl+Enter to execute</span>
                     <button class="toolbar-btn" data-dbunny-click="formatQuery(\${webviewArgument(tab.id)})">Format</button>
@@ -1599,6 +1617,8 @@ ${webviewArgumentScript()}
                 </div>
             \`;
 
+            renderConnectionBadge();
+
             // Focus editor and render results body
             setTimeout(() => {
                 const editor = document.getElementById('queryEditor');
@@ -1608,6 +1628,14 @@ ${webviewArgumentScript()}
                 // 결과 바디 렌더링 (현재 결과 또는 핀 결과)
                 renderAllResultBodies(tab);
             }, 0);
+        }
+
+        function renderConnectionBadge() {
+            const badge = document.getElementById('queryConnectionBadge');
+            if (!badge) return;
+            const icons = { connecting: '⟳', connected: '✓', disconnected: '○' };
+            badge.classList.toggle('connected', connectionBadge.state === 'connected');
+            badge.textContent = icons[connectionBadge.state] + ' ' + connectionBadge.label;
         }
 
         /** 핀 바 (고정된 결과 탭 목록) */
@@ -2591,6 +2619,9 @@ ${webviewArgumentScript()}
                     if (c.color) colorMap[c.id] = c.color;
                 });
                 renderEditor();
+            } else if (message.command === 'connectionBadge') {
+                connectionBadge = message.badge;
+                renderConnectionBadge();
             } else if (message.command === 'showParameterDialog') {
                 showParameterDialog(message.tabId, message.paramNames, message.connectionData);
             } else if (message.command === 'variableDataUpdated') {

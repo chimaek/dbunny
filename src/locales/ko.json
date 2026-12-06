@@ -203,6 +203,7 @@
   },
   "status": {
     "connected": "{name}에 연결됨",
+    "connecting": "{name}에 연결 중…",
     "disconnected": "연결 안됨"
   },
   "validation": {
