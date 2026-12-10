@@ -10,6 +10,7 @@ import { QueryHistoryProvider } from '../../views/queryHistoryView';
 import { SavedQueriesProvider } from '../../views/savedQueriesView';
 import { I18n } from '../../utils/i18n';
 import { createConnectionStatusBar } from '../../extension';
+import { ConnectionAttemptError } from '../../utils/diagnostics';
 
 function createManager(connections: ConnectionConfig[] = []) {
     const state = new Map<string, unknown>([['dbunny.connections', connections]]);
@@ -45,6 +46,82 @@ suite('Saved query persistence', () => {
 });
 
 suite('ConnectionManager execution and persistence', () => {
+    test('connection diagnostics log only classified metadata and reuse one channel until disposal', async () => {
+        const { manager, context } = createManager([sqlite('auth-fixture')]);
+        const i18n = I18n.getInstance(context);
+        await i18n.initialize();
+        const fixtureValues = ['fixture-user', 'fixture only pass phrase', 'fixture-host.invalid', 'fixture database', 'SELECT fixture_value'];
+        const raw = new Error(`password authentication failed for user ${fixtureValues.join('\n')}`);
+        const createProvider = manager['createProvider'].bind(manager);
+        manager['createProvider'] = config => {
+            const provider = createProvider(config);
+            provider.connect = async () => { throw raw; };
+            return provider;
+        };
+
+        const lines: string[] = [];
+        const notices: string[] = [];
+        const createChannel = vscode.window.createOutputChannel;
+        const showError = vscode.window.showErrorMessage;
+        let created = 0;
+        let openChannels = 0;
+        let shown = 0;
+        let selectAction = false;
+        vscode.window.createOutputChannel = ((name: string) => {
+            assert.equal(name, 'DBunny Diagnostics');
+            created++;
+            openChannels++;
+            return {
+                name,
+                appendLine: (line: string) => { lines.push(line); },
+                show: () => { shown++; },
+                dispose: () => { openChannels--; }
+            } as vscode.OutputChannel;
+        }) as typeof createChannel;
+        vscode.window.showErrorMessage = (async (message: string, ...actions: unknown[]) => {
+            const [action] = actions;
+            notices.push(message);
+            assert.equal(action, i18n.t('messages.viewDiagnostics'));
+            return selectAction ? action : undefined;
+        }) as typeof showError;
+
+        try {
+            const attempt = () => manager.connect('auth-fixture').then(
+                () => assert.fail('Expected connection failure'), (error: unknown) => error
+            );
+            const error = await attempt();
+            assert.ok(error instanceof ConnectionAttemptError);
+            assert.equal(error.kind, 'authentication');
+            manager.diagnostics.showFailure(error);
+            await Promise.resolve();
+            assert.equal(shown, 0);
+
+            selectAction = true;
+            manager.diagnostics.showFailure(await attempt());
+            await Promise.resolve();
+            assert.equal(shown, 1);
+            assert.equal(created, 1);
+            assert.equal(lines.length, 2);
+            assert.ok(lines.every(line => /^\d{4}-\d{2}-\d{2}T[0-9:.]+Z stage=connect reason=authentication$/.test(line)));
+            assert.ok(fixtureValues.every(value => ![...lines, ...notices].some(line => line.includes(value))));
+
+            manager.dispose();
+            assert.equal(openChannels, 0);
+            const restarted = createManager().manager;
+            try {
+                restarted.diagnostics.recordFailure(raw);
+                assert.equal(openChannels, 1);
+            } finally {
+                restarted.dispose();
+            }
+            assert.equal(openChannels, 0);
+        } finally {
+            manager.dispose();
+            vscode.window.createOutputChannel = createChannel;
+            vscode.window.showErrorMessage = showError;
+        }
+    });
+
     test('connection test returns a safe classified error when connection and cleanup both fail', async () => {
         const { manager } = createManager();
         const serverDetail = 'mongodb://fixture-user:fixture-text@db.invalid/demo';
@@ -223,7 +300,7 @@ suite('ConnectionManager execution and persistence', () => {
             const reconnected = await manager.ensureConnection('a');
             assert.notStrictEqual(reconnected, restored);
             assert.strictEqual((await reconnected.executeQuery('SELECT value FROM marker')).rows[0].value, 'A');
-            await assert.rejects(() => manager.ensureConnection('broken'), /Failed to connect to SQLite/);
+            await assert.rejects(() => manager.ensureConnection('broken'), { kind: 'unknown' });
             assert.strictEqual(manager.getActiveConnection(), null);
             const recovered = await manager.ensureConnection('b');
             assert.strictEqual((await recovered.executeQuery('SELECT value FROM marker')).rows[0].value, 'B');
@@ -398,7 +475,7 @@ suite('ConnectionManager execution and persistence', () => {
             assert.deepEqual(panel['_getConnectionBadge'](), { state: 'connected', label: connected('status-a') });
             assert.equal(bar.tooltip, connected('status-a'));
 
-            attempted = assert.rejects(manager.connect('failed'), /Fixture connection failed/);
+            attempted = assert.rejects(manager.connect('failed'), { kind: 'unknown' });
             await attempting;
             const connecting = i18n.t('status.connecting', { name: 'failed' });
             assert.deepEqual(panel['_getConnectionBadge'](), { state: 'connecting', label: connecting });
@@ -716,7 +793,7 @@ suite('ConnectionManager execution and persistence', () => {
             const tab = panel['_tabs'][0];
             Object.assign(tab, { connectionId: 'broken', connectionName: 'Broken', databaseName: directory, query: "INSERT INTO marker VALUES ('unexpected')" });
             await panel['_executeQuery'](tab.id);
-            assert.match(tab.error || '', /Failed to connect to SQLite/);
+            assert.equal(tab.error, i18n.t('connection.testError.unknown'));
             assert.strictEqual(tab.results, null);
             assert.strictEqual(tab.isExecuting, false);
             assert.strictEqual(history.getHistory()[0].connectionId, 'broken');
@@ -730,7 +807,7 @@ suite('ConnectionManager execution and persistence', () => {
             };
             await assert.rejects(() => panel!['_executeQuery'](tab.id), /History storage unavailable/);
             assert.strictEqual(tab.isExecuting, false);
-            assert.match(tab.error || '', /Failed to connect to SQLite/);
+            assert.equal(tab.error, i18n.t('connection.testError.unknown'));
             assert.strictEqual(tab.results, null);
 
             context.globalState.update = originalUpdate;

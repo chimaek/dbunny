@@ -21,6 +21,7 @@ import {
     clearAllPins
 } from '../utils/resultPin';
 import { checkWriteOperation } from '../utils/readOnlyGuard';
+import { ConnectionAttemptError } from '../utils/diagnostics';
 
 const INITIAL_QUERY = '-- Write your SQL query here\n\n';
 
@@ -358,9 +359,7 @@ export class QueryTabPanel {
                 tab.databases = databases;
                 tab.databaseName = connection.config.database || databases[0] || null;
             } catch (error) {
-                vscode.window.showErrorMessage(this._i18n.t('messages.connectionFailed', {
-                    error: error instanceof Error ? error.message : 'Unknown error'
-                }));
+                this._connectionManager.diagnostics.showFailure(error);
             }
         }
         this._update();
@@ -449,6 +448,9 @@ export class QueryTabPanel {
             });
 
         } catch (error) {
+            if (error instanceof ConnectionAttemptError && !this._disposed) {
+                this._connectionManager.diagnostics.showFailure(error);
+            }
             const errorMessage = error instanceof Error ? error.message : 'Unknown error';
             tab.error = errorMessage;
             tab.results = null;

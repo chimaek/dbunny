@@ -60,6 +60,7 @@
     "connecting": "연결 중...",
     "connected": "'{name}'에 연결되었습니다",
     "connectionFailed": "연결 실패: {error}",
+    "viewDiagnostics": "진단 보기",
     "connectionSwitchWhileExecuting": "현재 쿼리가 끝난 뒤 연결 전환을 다시 시도하세요.",
     "disconnected": "연결이 해제되었습니다",
     "disconnectFailed": "연결 해제 실패: {error}",

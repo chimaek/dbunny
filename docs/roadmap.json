@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
-  "currentTask": "D009-1",
+  "currentTask": "D010-1",
   "lastWork": {
-    "id": "D007-2",
+    "id": "D009-2",
     "units": [
-      "D007-1",
-      "D007-2"
+      "D009-1",
+      "D009-2"
     ],
     "status": "VERIFYING",
-    "dateKst": "2026-12-07",
-    "baseCommit": "9c1863cb336be2456209f04a3fe85c8855951351",
-    "summary": "연결 관리자의 상태를 쿼리 탭 배지와 상태 표시줄에서 사용한다. 연결 중인 대상과 실제 활성 연결, 탭에 지정된 끊긴 연결을 문자와 아이콘으로 표시한다.",
+    "dateKst": "2026-12-11",
+    "baseCommit": "c90c1c14a514da94482920810f6f537179a6a5a4",
+    "summary": "연결 실패 알림에 진단 보기 행동을 추가했다. 채널에는 UTC 시각과 단계, 정해진 오류 분류만 기록하고 확장 종료 때 정리한다.",
     "localChecks": {
       "types": "passed",
       "lint": "passed",
       "unitMocha": 211,
       "standaloneSuites": 16,
-      "extensionHost": 25,
-      "connectionStatusUi": "격리 VS Code에서 로컬 PostgreSQL 소켓 실패를 지연 전달해 연결 중과 실패 뒤 연결 안됨을 두 표시에서 확인했다. SQLite B 재연결, A 탭으로 이동해도 실제 B 세션 유지, 명시적 해제 뒤 양쪽 연결 안됨과 SQL 본문 보존을 확인했다."
+      "extensionHost": 26,
+      "connectionDiagnosticsUi": "격리 VS Code에서 Docker PostgreSQL 인증 실패 뒤 진단 보기를 선택했다. DBunny Diagnostics 채널 1개에 UTC 시각과 stage=connect reason=authentication 한 줄이 표시됐고 합성 접속 정보는 0건이었다. 채널 정리 1회를 확인했다. Host에서도 반복 실패가 채널을 하나만 만들고, 종료 후 다음 활성화에서 새 채널을 쓰는 것을 확인했다."
     }
   },
   "progress": {
@@ -366,20 +366,41 @@
       "ci": "https://github.com/chimaek/dbunny/actions/runs/47271044020"
     },
     "D007-1": {
-      "status": "VERIFYING",
-      "localVerification": "PASSED"
+      "status": "DONE",
+      "localVerification": "PASSED",
+      "commit": "c90c1c14a514da94482920810f6f537179a6a5a4",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/47713701538"
     },
     "D007-2": {
-      "status": "VERIFYING",
-      "localVerification": "PASSED"
+      "status": "DONE",
+      "localVerification": "PASSED",
+      "commit": "c90c1c14a514da94482920810f6f537179a6a5a4",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/47713701538"
     },
     "D007": {
-      "status": "VERIFYING",
+      "status": "DONE",
       "children": [
         "D007-1",
         "D007-2"
       ],
-      "acceptance": "VS Code에서 연결됨·연결 중·연결 안됨을 확인했다. 실패와 명시적 해제 뒤 표시가 복구됐고 탭 이동은 실제 활성 연결을 바꾸지 않았다."
+      "acceptance": "VS Code에서 연결됨·연결 중·연결 안됨을 확인했다. 실패와 명시적 해제 뒤 표시가 복구됐고 탭 이동은 실제 활성 연결을 바꾸지 않았다.",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/47713701538"
+    },
+    "D009-1": {
+      "status": "VERIFYING",
+      "localVerification": "PASSED"
+    },
+    "D009-2": {
+      "status": "VERIFYING",
+      "localVerification": "PASSED"
+    },
+    "D009": {
+      "status": "VERIFYING",
+      "children": [
+        "D009-1",
+        "D009-2"
+      ],
+      "acceptance": "실제 인증 실패 알림에서 진단 채널을 열어 stage=connect reason=authentication 예를 확인했다. 합성 자격증명·주소·SQL 검색 결과는 0건이었다. 채널 재사용과 종료 시 정리를 확인했다."
     }
   },
   "targetMinutes": [

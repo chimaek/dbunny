@@ -12,6 +12,7 @@ import { CredentialStore } from '../utils/credentialStore';
 import { guardConnection, hasPendingQueries } from '../utils/guardedConnection';
 import { toSafeConnectionError, type SafeConnectionError } from '../utils/connectionError';
 import { I18n } from '../utils/i18n';
+import { ConnectionDiagnostics } from '../utils/diagnostics';
 
 export type ConnectionStatus =
     | { state: 'connecting' | 'connected'; id: string; name: string }
@@ -28,6 +29,7 @@ export class ConnectionManager {
     private encryptionService: EncryptionService;
     private credentialStore: CredentialStore;
     readonly ready: Promise<void>;
+    readonly diagnostics: ConnectionDiagnostics;
     /** 트리뷰에서 선택된 데이터베이스 이름 (쿼리 실행 시 컨텍스트) */
     private _selectedDatabase: string | undefined;
 
@@ -43,6 +45,7 @@ export class ConnectionManager {
     constructor(public readonly context: vscode.ExtensionContext) {
         this.encryptionService = new EncryptionService(context);
         this.credentialStore = new CredentialStore(context.secrets, this.encryptionService);
+        this.diagnostics = new ConnectionDiagnostics(I18n.getInstance(context));
         this.ready = this.loadConnections();
     }
 
@@ -135,13 +138,15 @@ export class ConnectionManager {
                 try {
                     await nextConnection.connect();
                 } catch (error) {
-                    await nextConnection.disconnect();
+                    await nextConnection.disconnect().catch(() => undefined);
                     throw error;
                 }
 
                 this.activeConnection = nextConnection;
                 this._selectedDatabase = decryptedConfig.database;
                 this._onDidChangeConnection.fire(nextConnection);
+            } catch (error) {
+                throw this.diagnostics.recordFailure(error);
             } finally {
                 this.connectingConnection = undefined;
                 this._onDidChangeConnectionStatus.fire();
@@ -612,6 +617,7 @@ export class ConnectionManager {
      * Dispose all resources (connections, event emitters)
      */
     dispose(): void {
+        this.diagnostics.dispose();
         // Disconnect active connection
         if (this.activeConnection) {
             this.activeConnection.disconnect().catch(err => {

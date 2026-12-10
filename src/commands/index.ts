@@ -116,10 +116,7 @@ export function registerCommands(
                     i18n.t('messages.connected', { name: item.label })
                 );
             } catch (error) {
-                const message = error instanceof Error ? error.message : 'Unknown error';
-                vscode.window.showErrorMessage(
-                    i18n.t('messages.connectionFailed', { error: message })
-                );
+                connectionManager.diagnostics.showFailure(error);
             }
         })
     );
