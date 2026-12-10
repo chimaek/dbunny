@@ -5,6 +5,16 @@ All notable changes to the DBunny extension will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Raise the minimum VS Code version to 1.100.0 for the MongoDB driver's Node.js runtime requirement. MongoDB connections require MongoDB Server 4.4 or later.
+
+### Security
+
+- Update the MongoDB driver to 7.10.0 to address upstream security advisories.
+
 ## [3.2.1]
 
 ### Fixed

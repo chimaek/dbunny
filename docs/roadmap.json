@@ -9,15 +9,23 @@
     ],
     "status": "VERIFYING",
     "dateKst": "2026-12-11",
-    "baseCommit": "c90c1c14a514da94482920810f6f537179a6a5a4",
-    "summary": "연결 실패 알림에 진단 보기 행동을 추가했다. 채널에는 UTC 시각과 단계, 정해진 오류 분류만 기록하고 확장 종료 때 정리한다.",
+    "baseCommit": "7f692a978812153e9f54ae767ce00fdbed1191b5",
+    "summary": "연결 실패 진단 채널 검증 후 CI를 막은 MongoDB 드라이버를 7.10.0으로 올렸다. 이를 지원하는 VS Code 1.100.0으로 최소 버전과 호환성 검사를 맞췄다.",
+    "ciRecovery": {
+      "failedCommit": "7f692a978812153e9f54ae767ce00fdbed1191b5",
+      "failedRun": "https://github.com/chimaek/dbunny/actions/runs/48662442387",
+      "cause": "npm audit의 MongoDB 드라이버 보안 공지. 수정 드라이버는 Node.js 20.19 이상을 요구한다."
+    },
     "localChecks": {
       "types": "passed",
       "lint": "passed",
       "unitMocha": 211,
       "standaloneSuites": 16,
       "extensionHost": 26,
-      "connectionDiagnosticsUi": "격리 VS Code에서 Docker PostgreSQL 인증 실패 뒤 진단 보기를 선택했다. DBunny Diagnostics 채널 1개에 UTC 시각과 stage=connect reason=authentication 한 줄이 표시됐고 합성 접속 정보는 0건이었다. 채널 정리 1회를 확인했다. Host에서도 반복 실패가 채널을 하나만 만들고, 종료 후 다음 활성화에서 새 채널을 쓰는 것을 확인했다."
+      "connectionDiagnosticsUi": "격리 VS Code에서 Docker PostgreSQL 인증 실패 뒤 진단 보기를 선택했다. DBunny Diagnostics 채널 1개에 UTC 시각과 stage=connect reason=authentication 한 줄이 표시됐고 합성 접속 정보는 0건이었다. 채널 정리 1회를 확인했다. Host에서도 반복 실패가 채널을 하나만 만들고, 종료 후 다음 활성화에서 새 채널을 쓰는 것을 확인했다.",
+      "productionAuditFindings": 0,
+      "packagedHostVersions": ["1.100.0", "stable"],
+      "mongoRuntime": "VS Code 1.100.0의 내장 Node.js 20.19.0에서 VSIX를 활성화하고 패키지의 MongoDB 7.10.0 드라이버로 전용 Docker MongoDB 인증·컬렉션 목록·조회·집계를 검증했다."
     }
   },
   "progress": {

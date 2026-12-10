@@ -156,7 +156,7 @@ A fast and friendly database management extension for VS Code. Connect to 6 diff
 
 ### SQLite Example and Compatibility
 
-Requires VS Code 1.85 or later. Runs in a desktop or remote Node.js Extension Host; browser-only vscode.dev is not supported. H2 requires an H2 server with its PostgreSQL protocol enabled.
+Requires VS Code 1.100.0 or later with a desktop or remote Node.js Extension Host. MongoDB requires MongoDB Server 4.4 or later. H2 requires a server with its PostgreSQL protocol enabled.
 
 For a server-free example, add a SQLite connection with database `:memory:` and run `SELECT 1 AS value;`. The result is one row with `value = 1`. In-memory data is discarded on disconnect; choose a file path for persistence.
 
@@ -353,7 +353,7 @@ VS Code에서 6종의 데이터베이스를 연결하고, 쿼리를 작성하고
 
 ### SQLite 예제와 호환 범위
 
-VS Code 1.85 이상이 필요하며 데스크톱 또는 원격 Node.js Extension Host에서 실행됩니다. 순수 웹 환경의 vscode.dev는 지원하지 않습니다. H2는 PostgreSQL 프로토콜을 활성화한 H2 서버가 필요합니다.
+VS Code 1.100.0 이상이 필요하며 데스크톱 또는 원격 Node.js Extension Host에서 실행됩니다. MongoDB는 서버 4.4 이상이 필요합니다. H2는 PostgreSQL 프로토콜을 활성화한 서버가 필요합니다.
 
 서버 없이 시작하려면 SQLite 연결의 데이터베이스에 `:memory:`를 입력하고 새 쿼리에서 `SELECT 1 AS value;`를 실행하세요. `value = 1`인 한 행이 나옵니다. 메모리 DB는 연결 해제 시 사라지며, 보관하려면 파일 경로를 선택해야 합니다.
 

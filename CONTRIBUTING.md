@@ -35,7 +35,7 @@ console.log(JSON.stringify({ lastWork: r.lastWork, targetMinutes: r.targetMinute
 
 ## 환경과 검증
 
-Node.js 24와 잠금 파일을 사용하며 VS Code 최소 버전은 1.85.0이다. test-electron 3.1.0/test-cli 0.0.15/vsce 4.1.0 개발 도구의 Node 요구와 Extension Host 내장 Node는 구분한다.
+개발에는 Node.js 24와 잠금 파일을 사용한다. VS Code 최소 버전은 1.100.0이며, 내장 Node.js 20.19.0으로 MongoDB 드라이버 7의 런타임 요구를 충족한다.
 
 작업 데이터의 검증 표기는 C=타입·린트·단위, H=Host/실제 UI, D=전용 DB, P=VSIX, W=문서·자료다. 부모 기준 전체를 매일 반복하지 않고 오늘 바뀐 경계에 필요한 검사를 수행한다.
 
@@ -65,7 +65,7 @@ npm run test:integration
 ```powershell
 npm run compile-tests
 npm run package-extension -- --out dbunny.vsix
-$env:VSCODE_TEST_VERSIONS = '["1.85.0","stable"]'
+$env:VSCODE_TEST_VERSIONS = '["1.100.0","stable"]'
 npm run test:package -- dbunny.vsix
 Remove-Item Env:VSCODE_TEST_VERSIONS
 ```

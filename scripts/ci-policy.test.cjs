@@ -70,10 +70,10 @@ test('A complete push range and both sides of a rename are inspected', () => {
 });
 test('Single-version users keep the old CLI behavior', () => {
     assert.deepEqual(getTestVersions({}), ['stable']);
-    assert.deepEqual(getTestVersions({ VSCODE_TEST_VERSION: '1.85.0' }), ['1.85.0']);
+    assert.deepEqual(getTestVersions({ VSCODE_TEST_VERSION: '1.100.0' }), ['1.100.0']);
 });
 test('One installed harness can verify both versions without duplicate launches', () => {
-    assert.deepEqual(getTestVersions({ VSCODE_TEST_VERSIONS: '["1.85.0","stable","stable"]', VSCODE_TEST_VERSION: 'insiders' }), ['1.85.0', 'stable']);
+    assert.deepEqual(getTestVersions({ VSCODE_TEST_VERSIONS: '["1.100.0","stable","stable"]', VSCODE_TEST_VERSION: 'insiders' }), ['1.100.0', 'stable']);
     for (const value of ['[]', '{}', '[null]', '["bad-version"]', 'invalid']) {
         assert.throws(() => getTestVersions({ VSCODE_TEST_VERSIONS: value }));
     }

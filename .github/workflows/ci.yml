@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      VSCODE_TEST_VERSIONS: ${{ needs.plan.outputs.full == 'true' && '["1.85.0","stable"]' || '["stable"]' }}
+      VSCODE_TEST_VERSIONS: ${{ needs.plan.outputs.full == 'true' && '["1.100.0","stable"]' || '["stable"]' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -98,7 +98,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
-      VSCODE_TEST_VERSIONS: '["1.85.0","stable"]'
+      VSCODE_TEST_VERSIONS: '["1.100.0","stable"]'
     steps:
       - uses: actions/checkout@v7
         with:
