@@ -59,6 +59,7 @@ export class QueryTabPanel {
     private _tabCounter = 0;
     private _disposed = false;
     private readonly _confirmingClose = new Set<string>();
+    private _pendingTabSetup: Promise<void> = Promise.resolve();
 
     private constructor(
         panel: vscode.WebviewPanel,
@@ -262,13 +263,14 @@ export class QueryTabPanel {
 
             // 데이터베이스 목록 비동기 로드
             if (activeConnection.isConnected()) {
-                activeConnection.getDatabases().then(dbs => {
+                const loadDatabases = activeConnection.getDatabases().then(dbs => {
                     tab.databases = dbs;
                     if (!tab.databaseName && dbs.length > 0) {
                         tab.databaseName = dbs[0];
                     }
                     this._update();
                 }).catch(() => { /* 무시 */ });
+                this._pendingTabSetup = Promise.all([this._pendingTabSetup, loadDatabases]).then(() => undefined);
             }
         }
 
@@ -342,8 +344,10 @@ export class QueryTabPanel {
     }
 
     private async _setTabConnection(tabId: string, connectionId: string): Promise<void> {
+        // 새 탭의 목록 조회가 연결 전환 차단 대상으로 남아 있는 동안 선택을 적용하지 않는다.
+        await this._pendingTabSetup;
         const tab = this._tabs.find(t => t.id === tabId);
-        if (!tab) { return; }
+        if (!tab || this._disposed) { return; }
 
         if (!connectionId) {
             tab.connectionId = null;

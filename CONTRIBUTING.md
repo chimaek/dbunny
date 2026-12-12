@@ -60,6 +60,19 @@ npm run test:integration
 
 현재 통합 묶음은 데이터를 공유하므로 병렬 실행하지 않는다. DB 실행 경로를 바꾸면 실제 통합 검사를 수행한다. 중지는 docker compose -p dbunny-verify stop이며 볼륨을 지우지 않는다. DB 미준비·실패·미실행을 성공으로 쓰지 않는다.
 
+[쿼리 탭 회귀 검사](src/test/host/queryLifecycle.test.ts)는 같은 PowerShell 세션에서 아래처럼 실행한다. PostgreSQL 전용 포트를 변경했다면 Compose와 `DBUNNY_TEST_POSTGRES_PORT`에 같은 값을 사용한다.
+
+```powershell
+npm run compile-tests
+docker compose -p dbunny-verify up -d --wait --wait-timeout 120 postgres
+$env:DBUNNY_RUN_QUERY_LIFECYCLE = '1'
+$env:DBUNNY_TEST_POSTGRES_USER = (docker compose -p dbunny-verify exec -T postgres printenv POSTGRES_USER).Trim()
+$env:DBUNNY_TEST_POSTGRES_PASSWORD = (docker compose -p dbunny-verify exec -T postgres printenv POSTGRES_PASSWORD).Trim()
+npm run test:extension
+Remove-Item Env:DBUNNY_RUN_QUERY_LIFECYCLE, Env:DBUNNY_TEST_POSTGRES_USER, Env:DBUNNY_TEST_POSTGRES_PASSWORD
+docker compose -p dbunny-verify stop postgres
+```
+
 ### VSIX
 
 ```powershell

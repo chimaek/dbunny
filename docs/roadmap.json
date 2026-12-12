@@ -1,31 +1,25 @@
 {
   "schemaVersion": 2,
-  "currentTask": "D010-1",
+  "currentTask": "R002-1",
   "lastWork": {
-    "id": "D009-2",
+    "id": "D010-2",
     "units": [
-      "D009-1",
-      "D009-2"
+      "D010-1",
+      "D010-2"
     ],
     "status": "VERIFYING",
-    "dateKst": "2026-12-11",
-    "baseCommit": "7f692a978812153e9f54ae767ce00fdbed1191b5",
-    "summary": "연결 실패 진단 채널 검증 후 CI를 막은 MongoDB 드라이버를 7.10.0으로 올렸다. 이를 지원하는 VS Code 1.100.0으로 최소 버전과 호환성 검사를 맞췄다.",
-    "ciRecovery": {
-      "failedCommit": "7f692a978812153e9f54ae767ce00fdbed1191b5",
-      "failedRun": "https://github.com/chimaek/dbunny/actions/runs/48662442387",
-      "cause": "npm audit의 MongoDB 드라이버 보안 공지. 수정 드라이버는 Node.js 20.19 이상을 요구한다."
-    },
+    "dateKst": "2026-12-13",
+    "baseCommit": "b89c26a63ff2574f8ae2b26bf4fce0be2b7fc267",
+    "summary": "새 쿼리 탭의 DB 목록 조회 직후 연결을 바꾸면 이전 연결이 남는 문제를 수정했다. 전용 PostgreSQL로 전환·중복 실행·인증 실패 후 복구를 다시 확인하고 미배포 변경을 정리했다.",
     "localChecks": {
       "types": "passed",
       "lint": "passed",
       "unitMocha": 211,
       "standaloneSuites": 16,
-      "extensionHost": 26,
-      "connectionDiagnosticsUi": "격리 VS Code에서 Docker PostgreSQL 인증 실패 뒤 진단 보기를 선택했다. DBunny Diagnostics 채널 1개에 UTC 시각과 stage=connect reason=authentication 한 줄이 표시됐고 합성 접속 정보는 0건이었다. 채널 정리 1회를 확인했다. Host에서도 반복 실패가 채널을 하나만 만들고, 종료 후 다음 활성화에서 새 채널을 쓰는 것을 확인했다.",
-      "productionAuditFindings": 0,
-      "packagedHostVersions": ["1.100.0", "stable"],
-      "mongoRuntime": "VS Code 1.100.0의 내장 Node.js 20.19.0에서 VSIX를 활성화하고 패키지의 MongoDB 7.10.0 드라이버로 전용 Docker MongoDB 인증·컬렉션 목록·조회·집계를 검증했다."
+      "extensionHost": 29,
+      "extensionHostVersion": "1.100.0",
+      "dockerPostgresScenarios": 3,
+      "webview": "격리 VS Code의 실제 쿼리 Webview에 DOM 이벤트를 보내 결과 셀, 실행 버튼 비활성화, Ctrl+Enter 중복 요청 차단, 탭 닫기 차단, 인증 실패 뒤 배지와 재실행을 확인했다. Windows 잠금으로 물리 입력 검증은 수행하지 못했다."
     }
   },
   "progress": {
@@ -395,20 +389,58 @@
       "ci": "https://github.com/chimaek/dbunny/actions/runs/47713701538"
     },
     "D009-1": {
-      "status": "VERIFYING",
-      "localVerification": "PASSED"
+      "status": "DONE",
+      "localVerification": "PASSED",
+      "implementationCommit": "7f692a978812153e9f54ae767ce00fdbed1191b5",
+      "commit": "b89c26a63ff2574f8ae2b26bf4fce0be2b7fc267",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/48672003414"
     },
     "D009-2": {
-      "status": "VERIFYING",
-      "localVerification": "PASSED"
+      "status": "DONE",
+      "localVerification": "PASSED",
+      "implementationCommit": "7f692a978812153e9f54ae767ce00fdbed1191b5",
+      "commit": "b89c26a63ff2574f8ae2b26bf4fce0be2b7fc267",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/48672003414"
     },
     "D009": {
-      "status": "VERIFYING",
+      "status": "DONE",
       "children": [
         "D009-1",
         "D009-2"
       ],
-      "acceptance": "실제 인증 실패 알림에서 진단 채널을 열어 stage=connect reason=authentication 예를 확인했다. 합성 자격증명·주소·SQL 검색 결과는 0건이었다. 채널 재사용과 종료 시 정리를 확인했다."
+      "acceptance": "실제 인증 실패 알림에서 진단 채널을 열어 stage=connect reason=authentication 예를 확인했다. 합성 자격증명·주소·SQL 검색 결과는 0건이었다. 채널 재사용과 종료 시 정리를 확인했다.",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/48672003414",
+      "ciRecovery": {
+        "failedCommit": "7f692a978812153e9f54ae767ce00fdbed1191b5",
+        "failedRun": "https://github.com/chimaek/dbunny/actions/runs/48662442387",
+        "cause": "npm audit의 MongoDB 드라이버 보안 공지. 수정 드라이버는 Node.js 20.19 이상을 요구한다.",
+        "fix": "MongoDB 드라이버 7.10.0과 VS Code 1.100.0 이상으로 수정 후 전체 CI 통과. 최소 버전 VSIX에서 전용 MongoDB 인증·컬렉션 목록·조회·집계를 확인했다."
+      }
+    },
+    "D010-1": {
+      "status": "VERIFYING",
+      "localVerification": "PASSED",
+      "postgres": [
+        "새 탭의 DB 목록 요청 직후 B를 선택한 뒤 A → B → A에서 current_database() 결과가 mydb → postgres → mydb다.",
+        "pg_sleep 쿼리 실행 중 중복 요청을 무시하고 연결 전환과 탭 닫기를 막는다. SQL 전송과 이력은 각각 한 건이다.",
+        "인증 실패 뒤 기존 연결 선택과 SQL이 남고 배지는 연결 해제를 표시한다. 같은 탭의 실행으로 재연결해 1을 반환한다."
+      ]
+    },
+    "D010-2": {
+      "status": "VERIFYING",
+      "localVerification": "PASSED",
+      "notes": "CHANGELOG.md의 Unreleased에 연결 재사용·전환, 쿼리 실행 보호, 진단, 통계·모니터링 및 호환성 변경을 모았다.",
+      "priorCi": {
+        "sourceCommit": "b89c26a63ff2574f8ae2b26bf4fce0be2b7fc267",
+        "run": "https://github.com/chimaek/dbunny/actions/runs/48672003414"
+      },
+      "candidateValidation": "R002-1에서 후보 버전과 SHA를 정하고 DB 통합·VSIX·전체 호환 CI의 결과를 기록한다.",
+      "nextDevelopmentPriorities": ["D011", "D012", "D013", "D014", "D015", "D016", "D017", "D018", "D019", "D020"]
+    },
+    "D010": {
+      "status": "VERIFYING",
+      "children": ["D010-1", "D010-2"],
+      "acceptance": "전용 PostgreSQL과 격리 VS Code Webview에서 대표 시나리오 3개를 확인했다. 다음 단계는 R002-1 배포 후보 준비와 검증이다."
     }
   },
   "targetMinutes": [
@@ -900,7 +932,7 @@
         {
           "id": "D010-2",
           "goal": "검증한 안정성 변화의 배포 후보 노트",
-          "target": "src/test/host/queryLifecycle.test.ts (신규)",
+          "target": "CHANGELOG.md, CONTRIBUTING.md",
           "after": [
             "D010-1"
           ],
@@ -909,6 +941,7 @@
       ],
       "scope": "A/B 왕복·중복 실행·실패 후 복구의 사용자 시나리오를 묶고 확인한 변경만 배포 노트 후보에 쓴다.",
       "paths": [
+        "src/webview/QueryTabPanel.ts",
         "src/test/host/queryLifecycle.test.ts (신규)",
         "CONTRIBUTING.md",
         "CHANGELOG.md"

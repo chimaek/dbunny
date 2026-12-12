@@ -7,9 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Open DBunny Diagnostics from connection failure notifications to see the timestamp, step, and error category. The log omits credentials, server addresses, and SQL.
+
 ### Changed
 
 - Raise the minimum VS Code version to 1.100.0 for the MongoDB driver's Node.js runtime requirement. MongoDB connections require MongoDB Server 4.4 or later.
+
+### Fixed
+
+- Reuse the active connection when it is selected again. After saving changes to its settings, open a new session on the next connection attempt.
+- Apply a new query tab's connection choice after its initial database list finishes loading so the tab runs against the selected database.
+- Ignore repeated execution requests for a running query tab. Keep its connection and tab open during execution, and ask before closing a tab with edited SQL.
+- Match the query tab's connection badge to the current session. Keep the tab's assigned connection and draft if a different connection fails.
+- Distinguish failed statistics from zero values. Stop automatic monitor refreshes when its panel is hidden or closed and prevent overlapping refreshes.
 
 ### Security
 
