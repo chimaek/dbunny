@@ -1,12 +1,21 @@
 {
   "schemaVersion": 2,
-  "currentTask": "R002-2",
+  "currentTask": "D011-1",
   "lastWork": {
-    "id": "R002-1",
+    "id": "R002-2",
     "status": "VERIFYING",
     "dateKst": "2026-12-14",
-    "baseCommit": "b9677c28fc498e9cd292f2880a364ddbbe8095b4",
-    "summary": "연결과 쿼리 안정화, 진단, 통계·모니터링 개선을 3.3.0 후보로 묶었다. 한·영 README와 변경 이력에 VS Code 1.100.0 이상과 MongoDB 지원 범위를 반영했다."
+    "baseCommit": "076ec1cdd1c49fa6fd7914d3abef19d2383a6d40",
+    "summary": "DBunny 3.3.0을 OIDC로 게시하고 공개 버전, 한·영 README와 변경 이력, VSIX 해시, 격리 설치와 Host 실행을 확인했다.",
+    "release": {
+      "version": "3.3.0",
+      "sourceTag": "v3.3.0",
+      "sourceCommit": "076ec1cdd1c49fa6fd7914d3abef19d2383a6d40",
+      "workflowUrl": "https://github.com/chimaek/dbunny/actions/runs/49175660609",
+      "marketplaceUrl": "https://marketplace.visualstudio.com/items?itemName=chimaek.dbunny",
+      "githubRelease": "https://github.com/chimaek/dbunny/releases/tag/v3.3.0",
+      "publication": "docs/releases/3.3.0.json"
+    }
   },
   "progress": {
     "D001-1": {
@@ -435,10 +444,16 @@
       "ci": "https://github.com/chimaek/dbunny/actions/runs/48998110018"
     },
     "R002-1": {
-      "status": "VERIFYING",
+      "status": "DONE",
       "candidateVersion": "3.3.0",
       "baselineVersion": "3.2.1",
       "dateKst": "2026-12-14",
+      "candidateCommit": "076ec1cdd1c49fa6fd7914d3abef19d2383a6d40",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/49174463350",
+      "candidateArtifact": {
+        "id": 16700384810,
+        "archiveDigest": "sha256:96d2c2d41d4f10d6b7add29e03df6a267031928834898289b2c28c091b3d6af2"
+      },
       "localPackage": {
         "path": "test-results/releases/v3.3.0/dbunny-3.3.0-local.vsix",
         "sha256": "52704e2c5e6714993c448a436ea6489bb549bcbf85bf4be1a73d1af3a1a32030"
@@ -460,6 +475,25 @@
         "vsix": "매니페스트와 예정 태그 v3.3.0 일치, 드라이버·SQLite WASM·한영 README·CHANGELOG 포함, 개인 설정·테스트 산출물 제외를 확인했다.",
         "upgrade": "해시를 확인한 공개 3.2.1 VSIX와 3.3.0 후보를 같은 격리 VS Code 1.100.0 프로필에 수동으로 순서대로 설치했다. 합성 연결·SecretStorage·북마크·쿼리 이력을 유지했고, Docker PostgreSQL에서 SELECT 성공과 읽기 전용 DDL 차단을 확인했다."
       }
+    },
+    "R002-2": {
+      "status": "DONE",
+      "version": "3.3.0",
+      "sourceTag": "v3.3.0",
+      "sourceCommit": "076ec1cdd1c49fa6fd7914d3abef19d2383a6d40",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/49175660609",
+      "githubRelease": "https://github.com/chimaek/dbunny/releases/tag/v3.3.0",
+      "githubReleasePublishedAtUtc": "2026-12-13T23:15:42Z",
+      "publication": "docs/releases/3.3.0.json",
+      "marketplaceVersionLastUpdatedKst": "2026-12-14 08:14:21 KST"
+    },
+    "R002": {
+      "status": "DONE",
+      "children": ["R002-1", "R002-2"],
+      "version": "3.3.0",
+      "marketplaceUrl": "https://marketplace.visualstudio.com/items?itemName=chimaek.dbunny",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/49175660609",
+      "githubRelease": "https://github.com/chimaek/dbunny/releases/tag/v3.3.0"
     }
   },
   "targetMinutes": [
@@ -981,7 +1015,8 @@
       "targetSchedule": {
         "timezone": "Asia/Seoul",
         "candidate": "2026-12-14",
-        "condition": "3.3.0 후보의 필수 CI와 해당 버전 게시 승인 후 R002-2에서 게시하고 공개 상태를 확인한다."
+        "publication": "2026-12-14",
+        "condition": "3.3.0의 게시 워크플로와 Marketplace 공개 확인 결과는 progress.R002-2에 기록한다."
       },
       "units": [
         {
@@ -1003,6 +1038,7 @@
           "after": [
             "R002-1"
           ],
+          "nextTask": "D011-1",
           "acceptance": "해당 버전과 범위의 게시 승인 후 releasePolicy.publish를 수행한다. 공개 버전·설치·해시가 확인되고 릴리스 기록이 남아야 완료다."
         }
       ],
