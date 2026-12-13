@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.0]
+
 ### Added
 
 - Open DBunny Diagnostics from connection failure notifications to see the timestamp, step, and error category. The log omits credentials, server addresses, and SQL.

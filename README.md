@@ -12,11 +12,12 @@
 
 A fast and friendly database management extension for VS Code. Connect to 6 different databases, write queries, visualize schemas, and manage your data — all without leaving the editor.
 
-### v3.2.1 · Connection and result comparison fixes
+### v3.3.0 · Connection and query stability
 
-- Run a query on its assigned DB when switching between query tabs.
-- See duplicate comparison keys and choose another shared key column before comparing or exporting results.
-- Get guidance for connection test failures without exposing the driver error or credentials.
+- Query tabs keep their assigned databases and block repeat execution requests while a query is running.
+- Open DBunny Diagnostics from a connection error to see its category, step, and time. The log omits credentials, server addresses, and SQL.
+- Statistics distinguish failed calculations from zero values. Monitoring pauses automatic refresh when its panel is hidden or closed.
+- Requires VS Code 1.100.0 or later. MongoDB connections require MongoDB Server 4.4 or later.
 - [Full changelog](https://github.com/chimaek/dbunny/blob/main/CHANGELOG.md) · [Release records](https://github.com/chimaek/dbunny/releases)
 
 ### Supported Databases
@@ -209,11 +210,12 @@ See [ROADMAP.md](https://github.com/chimaek/dbunny/blob/main/ROADMAP.md) for the
 
 VS Code에서 6종의 데이터베이스를 연결하고, 쿼리를 작성하고, 스키마를 시각화하고, 데이터를 관리할 수 있는 빠르고 친근한 확장 프로그램입니다.
 
-### v3.2.1 · 연결과 결과 비교 개선
+### v3.3.0 · 연결 및 쿼리 실행 안정화
 
-- 쿼리 탭을 전환한 뒤에도 각 탭에 지정한 DB에서 실행합니다.
-- 결과 비교 키가 중복되면 중복 건수를 확인하고 양쪽에 있는 다른 키 컬럼을 선택할 수 있습니다.
-- 연결 테스트가 실패하면 인증정보나 드라이버 오류 원문을 표시하지 않고 원인별 해결 방법을 안내합니다.
+- 쿼리는 각 탭에 지정한 DB에서 실행되며 실행 중 들어온 중복 실행 요청은 무시합니다.
+- 연결 오류에서 DBunny Diagnostics를 열면 오류 분류, 발생 단계, 시각을 확인할 수 있습니다. 로그에는 접속 정보, 자격증명, SQL이 기록되지 않습니다.
+- 통계는 집계 실패와 실제 0을 구분합니다. 모니터링 패널을 숨기거나 닫으면 자동 새로고침이 멈춥니다.
+- VS Code 1.100.0 이상이 필요합니다. MongoDB는 서버 4.4 이상에 연결할 수 있습니다.
 - [전체 변경 이력](https://github.com/chimaek/dbunny/blob/main/CHANGELOG.md) · [릴리스 기록](https://github.com/chimaek/dbunny/releases)
 
 ### 지원 데이터베이스

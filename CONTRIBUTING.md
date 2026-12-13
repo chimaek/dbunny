@@ -97,7 +97,7 @@ Remove-Item Env:VSCODE_TEST_VERSIONS
 
 ## 게시
 
-공식 문서 확인일: 2026-11-11. [공식 게시 가이드](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#publish-with-github-actions-and-trusted-publishing)와 [vsce Trusted Publishing](https://github.com/microsoft/vscode-vsce#trusted-publishing)을 따른다. publisher는 chimaek, 확장 ID는 chimaek.dbunny다.
+공식 게시 문서는 2026-12-14에 확인했다. publisher는 chimaek, 확장 ID는 chimaek.dbunny다. [공식 게시 가이드](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#publish-with-github-actions-and-trusted-publishing) · [vsce Trusted Publishing](https://github.com/microsoft/vscode-vsce#trusted-publishing)
 
 1. 로드맵의 후보 카드에서 버전·범위를 정하고 `package.json`, `package-lock.json`, CHANGELOG, 한·영 README를 맞춘다.
 2. 후보 SHA의 필수 코드·DB·VSIX 검사와 전체 CI를 확인한다. 읽기 전용·자격증명 이전·업그레이드·알려진 제약을 확인하고, 검증된 SHA와 변경 내역으로 해당 버전·범위의 게시 승인을 확인한다.
