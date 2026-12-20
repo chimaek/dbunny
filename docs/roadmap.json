@@ -1,20 +1,26 @@
 {
   "schemaVersion": 2,
-  "currentTask": "D011-1",
+  "currentTask": "D011-3",
   "lastWork": {
-    "id": "R002-2",
+    "id": "D011-2",
+    "units": ["D011-1", "D011-2"],
     "status": "VERIFYING",
-    "dateKst": "2026-12-14",
-    "baseCommit": "076ec1cdd1c49fa6fd7914d3abef19d2383a6d40",
-    "summary": "DBunny 3.3.0을 OIDC로 게시하고 공개 버전, 한·영 README와 변경 이력, VSIX 해시, 격리 설치와 Host 실행을 확인했다.",
-    "release": {
-      "version": "3.3.0",
-      "sourceTag": "v3.3.0",
-      "sourceCommit": "076ec1cdd1c49fa6fd7914d3abef19d2383a6d40",
-      "workflowUrl": "https://github.com/chimaek/dbunny/actions/runs/49175660609",
-      "marketplaceUrl": "https://marketplace.visualstudio.com/items?itemName=chimaek.dbunny",
-      "githubRelease": "https://github.com/chimaek/dbunny/releases/tag/v3.3.0",
-      "publication": "docs/releases/3.3.0.json"
+    "dateKst": "2026-12-20",
+    "baseCommit": "36a0deade15c0a8d02ad02534d29f552c36e0534",
+    "summary": "확장 전용 저장소에 샘플 SQLite 파일을 만들고 기존 샘플 연결을 재사용한다. 명령에서 SELECT 1을 여는 흐름과 기존 사용자 DB·임시 파일 보존을 검증했다.",
+    "localChecks": {
+      "typesLintBuild": "passed",
+      "unitMocha": 211,
+      "standaloneSuites": 16,
+      "dockerIntegrationSuites": 22,
+      "productionAuditFindings": 0,
+      "packagedHost": {
+        "versions": ["1.100.0", "stable"],
+        "stableVersionOnWindows": "1.151.1",
+        "testsPerVersion": 29,
+        "optionalPostgresLifecyclePendingPerVersion": 3
+      },
+      "freshCommandFixture": "격리된 개발 Extension Host에서 실제 등록 명령을 두 번 동시에 실행한 뒤 다시 실행했다. 확장 저장소의 dbunny-sample.sqlite와 저장 연결이 각각 한 개였고 SELECT 1의 이력은 성공·한 행이었다. 결과 Webview 탭도 확인했다."
     }
   },
   "progress": {
@@ -485,7 +491,9 @@
       "githubRelease": "https://github.com/chimaek/dbunny/releases/tag/v3.3.0",
       "githubReleasePublishedAtUtc": "2026-12-13T23:15:42Z",
       "publication": "docs/releases/3.3.0.json",
-      "marketplaceVersionLastUpdatedKst": "2026-12-14 08:14:21 KST"
+      "marketplaceVersionLastUpdatedKst": "2026-12-14 08:14:21 KST",
+      "recordCommit": "36a0deade15c0a8d02ad02534d29f552c36e0534",
+      "recordCi": "https://github.com/chimaek/dbunny/actions/runs/49177854264"
     },
     "R002": {
       "status": "DONE",
@@ -494,6 +502,17 @@
       "marketplaceUrl": "https://marketplace.visualstudio.com/items?itemName=chimaek.dbunny",
       "ci": "https://github.com/chimaek/dbunny/actions/runs/49175660609",
       "githubRelease": "https://github.com/chimaek/dbunny/releases/tag/v3.3.0"
+    },
+    "D011-1": {
+      "status": "VERIFYING",
+      "localVerification": "PASSED",
+      "evidence": "전용 경로와 SQLite application_id를 확인하고 기존 파일에 대한 배타적 생성 방식을 적용했다. 샘플 ID와 사용자 연결 ID가 겹쳐도 원래 연결을 보존했다. 기존 일반 DB가 샘플 파일 자리를 차지하면 열기를 거절했고, 사용자 DB와 기존 .tmp 파일의 바이트가 그대로였다. 샘플에서 저장한 값 42는 연결 관리자 재생성 뒤 조회됐다."
+    },
+    "D011-2": {
+      "status": "VERIFYING",
+      "localVerification": "PASSED",
+      "command": "dbunny.openSampleDatabase",
+      "evidence": "실제 격리 VS Code에서 동시 요청을 하나로 처리하고 재실행 뒤 저장 연결 한 개, SELECT 1 편집기와 성공 이력·결과 Webview 탭을 확인했다. 최소·최신 VS Code의 개발 VSIX Host 검사도 통과했다."
     }
   },
   "targetMinutes": [
@@ -1063,7 +1082,7 @@
         {
           "id": "D011-1",
           "goal": "샘플 파일 경계와 중복 방지 함수",
-          "target": "src/commands/index.ts",
+          "target": "src/utils/demoDatabase.ts, src/providers/sqliteProvider.ts",
           "after": [
             "D001"
           ]
@@ -1071,7 +1090,7 @@
         {
           "id": "D011-2",
           "goal": "샘플 생성·연결 명령 등록",
-          "target": "src/commands/index.ts",
+          "target": "src/commands/index.ts, package.json",
           "after": [
             "D011-1"
           ]
@@ -1089,6 +1108,7 @@
       "paths": [
         "src/commands/index.ts",
         "src/utils/demoDatabase.ts (신규)",
+        "src/providers/sqliteProvider.ts",
         "package.json"
       ],
       "validation": "C/H/P · 새 프로필에서 명령 실행 후 SELECT 1. 두 번 실행해도 사용자 파일이 바뀌지 않고 샘플 연결 중복이 생기지 않는다.",

@@ -50,6 +50,8 @@
   },
   "messages": {
     "welcome": "DBunny is ready! Hop into your databases!",
+    "sampleDatabaseName": "Sample SQLite",
+    "sampleDatabaseFailed": "Could not open the sample SQLite database. Check the DBunny storage location and sample file.",
     "connectionAdded": "Connection '{name}' added successfully",
     "connectionAddFailed": "Failed to add connection: {error}",
     "connectionUpdated": "Connection '{name}' updated successfully",

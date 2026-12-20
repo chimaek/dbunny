@@ -50,6 +50,8 @@
   },
   "messages": {
     "welcome": "DBunny가 준비되었습니다! 데이터베이스로 깡총!",
+    "sampleDatabaseName": "샘플 SQLite",
+    "sampleDatabaseFailed": "샘플 SQLite를 열 수 없습니다. DBunny 저장 경로와 샘플 파일을 확인하세요.",
     "connectionAdded": "'{name}' 연결이 추가되었습니다",
     "connectionAddFailed": "연결 추가 실패: {error}",
     "connectionUpdated": "'{name}' 연결이 업데이트되었습니다",

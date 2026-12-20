@@ -24,6 +24,7 @@ import { StatisticsPanel } from '../webview/StatisticsPanel';
 import { ChartPanel } from '../webview/ChartPanel';
 import { DiffPanel } from '../webview/DiffPanel';
 import { RoutinePanel } from '../webview/RoutinePanel';
+import { getOrCreateDemoConnection } from '../utils/demoDatabase';
 
 /**
  * Register all commands
@@ -44,6 +45,35 @@ export function registerCommands(
                 connectionManager,
                 i18n
             );
+        })
+    );
+
+    // Open Sample SQLite Database
+    let openingSample: Promise<void> | undefined;
+    const openSample = async () => {
+        let sample: ConnectionConfig;
+        try {
+            sample = await getOrCreateDemoConnection(connectionManager, i18n.t('messages.sampleDatabaseName'));
+        } catch {
+            void vscode.window.showErrorMessage(i18n.t('messages.sampleDatabaseFailed'));
+            return;
+        }
+        try {
+            await vscode.window.withProgress(
+                { location: vscode.ProgressLocation.Notification, title: i18n.t('messages.connecting') },
+                () => connectionManager.connect(sample.id)
+            );
+            connectionTreeProvider.refresh();
+            const document = await vscode.workspace.openTextDocument({ language: 'sql', content: 'SELECT 1;' });
+            await vscode.window.showTextDocument(document);
+        } catch (error) {
+            connectionManager.diagnostics.showFailure(error);
+        }
+    };
+    context.subscriptions.push(
+        vscode.commands.registerCommand('dbunny.openSampleDatabase', () => {
+            openingSample ??= openSample().finally(() => { openingSample = undefined; });
+            return openingSample;
         })
     );
 

@@ -3,6 +3,7 @@ import { QueryExecutionOptions } from '../types/database';
 import { limitSelectQuery, limitResult } from '../utils/queryLimits';
 import * as fs from 'fs';
 import * as path from 'path';
+import { randomUUID } from 'node:crypto';
 import { DatabaseConnection, ConnectionConfig, QueryResult, ColumnInfo, ForeignKeyInfo, RoutineInfo, RoutineType } from '../types/database';
 
 /**
@@ -63,22 +64,26 @@ export class SQLiteProvider implements DatabaseConnection {
 
     private _saveToFile(): void {
         if (this.db && this.dbPath !== ':memory:') {
+            const tmpPath = `${this.dbPath}.${randomUUID()}.tmp`;
+            let ownsTemporaryFile = false;
             try {
                 const data = this.db.export();
                 const buffer = Buffer.from(data);
-                // Use atomic write: write to temp file then rename
-                const tmpPath = `${this.dbPath}.tmp`;
-                fs.writeFileSync(tmpPath, buffer);
+                // Create a private temporary file without touching any existing file.
+                const handle = fs.openSync(tmpPath, 'wx');
+                ownsTemporaryFile = true;
+                try {
+                    fs.writeFileSync(handle, buffer);
+                } finally {
+                    fs.closeSync(handle);
+                }
                 fs.renameSync(tmpPath, this.dbPath);
+                ownsTemporaryFile = false;
             } catch (error) {
                 console.error('Failed to save SQLite database:', error);
-                // Clean up temp file if it exists
-                try {
-                    const tmpPath = `${this.dbPath}.tmp`;
-                    if (fs.existsSync(tmpPath)) {
-                        fs.unlinkSync(tmpPath);
-                    }
-                } catch { /* ignore cleanup errors */ }
+                if (ownsTemporaryFile) {
+                    try { fs.unlinkSync(tmpPath); } catch { /* ignore cleanup errors */ }
+                }
             }
         }
     }

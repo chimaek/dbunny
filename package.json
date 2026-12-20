@@ -84,6 +84,11 @@
         "icon": "$(add)"
       },
       {
+        "command": "dbunny.openSampleDatabase",
+        "title": "Open Sample SQLite Database",
+        "category": "DBunny"
+      },
+      {
         "command": "dbunny.editConnection",
         "title": "Edit Connection",
         "category": "DBunny",
