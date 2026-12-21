@@ -63,10 +63,16 @@ async function getSampleFile(storagePath: string): Promise<string> {
 export async function getOrCreateDemoConnection(manager: ConnectionManager, name: string): Promise<ConnectionConfig> {
     await manager.ready;
     const filename = await getSampleFile(manager.context.globalStorageUri.fsPath);
-    const existing = manager.getAllConnections().find(({ config }) =>
-        config.type === 'sqlite' && config.database && path.relative(config.database, filename) === ''
-    );
-    if (existing) { return existing.config; }
+    for (const { config } of manager.getAllConnections()) {
+        if (config.type !== 'sqlite' || !config.database || path.basename(config.database).toLowerCase() !== SAMPLE_FILENAME) {
+            continue;
+        }
+        // 저장 경로의 디렉터리 별칭도 같은 샘플로 인식한다.
+        const directory = await fs.promises.realpath(path.dirname(path.resolve(config.database))).catch(() => undefined);
+        if (directory && path.relative(path.join(directory, path.basename(config.database)), filename) === '') {
+            return config;
+        }
+    }
 
     const sample: ConnectionConfig = {
         id: manager.getConnection(SAMPLE_CONNECTION_ID) ? manager.generateConnectionId() : SAMPLE_CONNECTION_ID,

@@ -6,8 +6,14 @@
     "units": ["D011-1", "D011-2"],
     "status": "VERIFYING",
     "dateKst": "2026-12-20",
-    "baseCommit": "36a0deade15c0a8d02ad02534d29f552c36e0534",
-    "summary": "확장 전용 저장소에 샘플 SQLite 파일을 만들고 기존 샘플 연결을 재사용한다. 명령에서 SELECT 1을 여는 흐름과 기존 사용자 DB·임시 파일 보존을 검증했다.",
+    "baseCommit": "715810aeb6624e89f51c2126059564e8434bcb98",
+    "summary": "확장 전용 SQLite 샘플 생성·연결 명령을 추가하고 Windows의 짧은 경로와 디렉터리 별칭을 실제 저장 경로 기준으로 처리한다.",
+    "ciRecovery": {
+      "failedCommit": "715810aeb6624e89f51c2126059564e8434bcb98",
+      "failedRun": "https://github.com/chimaek/dbunny/actions/runs/50609128065",
+      "cause": "Windows runner의 짧은 사용자 디렉터리 경로와 정규 경로를 문자열로 비교한 검사 실패.",
+      "fix": "동일 realpath API로 비교하고 디렉터리 별칭으로 저장한 샘플 연결도 재사용하도록 보완했다. 두 VS Code 버전에서 회귀 검사를 다시 통과했다."
+    },
     "localChecks": {
       "typesLintBuild": "passed",
       "unitMocha": 211,
@@ -506,7 +512,7 @@
     "D011-1": {
       "status": "VERIFYING",
       "localVerification": "PASSED",
-      "evidence": "전용 경로와 SQLite application_id를 확인하고 기존 파일에 대한 배타적 생성 방식을 적용했다. 샘플 ID와 사용자 연결 ID가 겹쳐도 원래 연결을 보존했다. 기존 일반 DB가 샘플 파일 자리를 차지하면 열기를 거절했고, 사용자 DB와 기존 .tmp 파일의 바이트가 그대로였다. 샘플에서 저장한 값 42는 연결 관리자 재생성 뒤 조회됐다."
+      "evidence": "전용 경로와 SQLite application_id를 확인하고 기존 파일을 보존하는 배타적 생성 방식을 적용했다. 샘플 ID와 사용자 연결 ID가 겹쳐도 원래 연결을 보존했다. 기존 일반 DB가 샘플 파일 자리를 차지하면 열기를 거절했고, 사용자 DB와 기존 .tmp 파일의 바이트가 그대로였다. 디렉터리 별칭으로 연결을 저장한 상태에서도 기존 ID를 재사용했고 연결 관리자 재생성 뒤 값 42가 조회됐다."
     },
     "D011-2": {
       "status": "VERIFYING",

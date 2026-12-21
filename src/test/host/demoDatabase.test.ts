@@ -71,7 +71,7 @@ suite('Sample SQLite storage', () => {
         await manager.connect(user.id);
 
         const sample = await getOrCreateDemoConnection(manager, 'Sample SQLite');
-        assert.equal(sample.database, path.join(fs.realpathSync(storage), 'dbunny-sample.sqlite'));
+        assert.equal(sample.database, path.join(await fs.promises.realpath(storage), 'dbunny-sample.sqlite'));
         assert.notEqual(sample.id, user.id);
         // A file left at the previous fixed .tmp path must never be replaced or removed.
         const previousTemporaryFile = sample.database + '.tmp';
@@ -85,6 +85,10 @@ suite('Sample SQLite storage', () => {
         assert.equal(reused.id, sample.id);
         assert.equal(manager.getAllConnections().length, 2);
         await manager.disconnect();
+        const alias = path.join(root, 'storage-alias');
+        fs.symlinkSync(storage, alias, process.platform === 'win32' ? 'junction' : 'dir');
+        await manager.updateConnection({ ...sample, database: path.join(alias, 'dbunny-sample.sqlite') });
+        assert.equal((await getOrCreateDemoConnection(manager, 'Sample SQLite')).id, sample.id);
         manager.dispose();
 
         manager = new ConnectionManager(context);
