@@ -1,32 +1,23 @@
 {
   "schemaVersion": 2,
-  "currentTask": "D011-3",
+  "currentTask": "D012-1",
   "lastWork": {
-    "id": "D011-2",
-    "units": ["D011-1", "D011-2"],
+    "id": "D011-3",
     "status": "VERIFYING",
-    "dateKst": "2026-12-20",
-    "baseCommit": "715810aeb6624e89f51c2126059564e8434bcb98",
-    "summary": "확장 전용 SQLite 샘플 생성·연결 명령을 추가하고 Windows의 짧은 경로와 디렉터리 별칭을 실제 저장 경로 기준으로 처리한다.",
-    "ciRecovery": {
-      "failedCommit": "715810aeb6624e89f51c2126059564e8434bcb98",
-      "failedRun": "https://github.com/chimaek/dbunny/actions/runs/50609128065",
-      "cause": "Windows runner의 짧은 사용자 디렉터리 경로와 정규 경로를 문자열로 비교한 검사 실패.",
-      "fix": "동일 realpath API로 비교하고 디렉터리 별칭으로 저장한 샘플 연결도 재사용하도록 보완했다. 두 VS Code 버전에서 회귀 검사를 다시 통과했다."
-    },
+    "dateKst": "2026-12-23",
+    "baseCommit": "0514e450d37a0a2b06f65e3f537cda1f175d1748",
+    "summary": "전체 호환 CI를 통과한 VSIX를 두 VS Code 버전에 설치해 일반 프로세스 종료·재시작 뒤 샘플 경로, 연결 ID, 저장 데이터를 검증했다. 실제 설치 회귀 검사 명령을 추가했다.",
     "localChecks": {
-      "typesLintBuild": "passed",
-      "unitMocha": 211,
-      "standaloneSuites": 16,
-      "dockerIntegrationSuites": 22,
-      "productionAuditFindings": 0,
-      "packagedHost": {
-        "versions": ["1.100.0", "stable"],
-        "stableVersionOnWindows": "1.151.1",
-        "testsPerVersion": 29,
-        "optionalPostgresLifecyclePendingPerVersion": 3
+      "sourceCi": "https://github.com/chimaek/dbunny/actions/runs/50735228109",
+      "vsix": {
+        "artifactId": 17409919113,
+        "sha256": "9872d97b6e5a211cc2a7ce9d4baa48c425f154ef7794827cea79d708b1e6eadc",
+        "installedVersions": ["1.100.0", "1.151.1"],
+        "launchesPerVersion": 2
       },
-      "freshCommandFixture": "격리된 개발 Extension Host에서 실제 등록 명령을 두 번 동시에 실행한 뒤 다시 실행했다. 확장 저장소의 dbunny-sample.sqlite와 저장 연결이 각각 한 개였고 SELECT 1의 이력은 성공·한 행이었다. 결과 Webview 탭도 확인했다."
+      "installedSample": "같은 격리 프로필의 다른 두 작업 폴더에서 실제 설치 확장을 실행했다. 첫 SELECT 1 결과 셀과 재시작 뒤 값 42를 검사했고 샘플 경로·연결 ID·연결 한 개가 유지됐다. 각 버전에서 기존 사용자 SQLite 파일 두 개의 SHA-256이 그대로였다.",
+      "firstRunUi": "두 버전의 실제 Webview DOM에서 한 행의 값 1과 셀 표시 상태를 확인했다. 네이티브 캡처는 창 소유자 식별 오류로 미확인이다.",
+      "scriptSyntax": "passed"
     }
   },
   "progress": {
@@ -510,15 +501,38 @@
       "githubRelease": "https://github.com/chimaek/dbunny/releases/tag/v3.3.0"
     },
     "D011-1": {
-      "status": "VERIFYING",
+      "status": "DONE",
       "localVerification": "PASSED",
+      "implementationCommit": "715810aeb6624e89f51c2126059564e8434bcb98",
+      "commit": "0514e450d37a0a2b06f65e3f537cda1f175d1748",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/50735228109",
+      "ciRecovery": {
+        "failedRun": "https://github.com/chimaek/dbunny/actions/runs/50609128065",
+        "cause": "Windows runner의 짧은 사용자 디렉터리 경로와 정규 경로를 문자열로 비교한 검사 실패.",
+        "fix": "동일 realpath API로 비교하고 디렉터리 별칭으로 저장한 샘플 연결도 재사용하도록 보완했다."
+      },
       "evidence": "전용 경로와 SQLite application_id를 확인하고 기존 파일을 보존하는 배타적 생성 방식을 적용했다. 샘플 ID와 사용자 연결 ID가 겹쳐도 원래 연결을 보존했다. 기존 일반 DB가 샘플 파일 자리를 차지하면 열기를 거절했고, 사용자 DB와 기존 .tmp 파일의 바이트가 그대로였다. 디렉터리 별칭으로 연결을 저장한 상태에서도 기존 ID를 재사용했고 연결 관리자 재생성 뒤 값 42가 조회됐다."
     },
     "D011-2": {
-      "status": "VERIFYING",
+      "status": "DONE",
       "localVerification": "PASSED",
+      "commit": "0514e450d37a0a2b06f65e3f537cda1f175d1748",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/50735228109",
       "command": "dbunny.openSampleDatabase",
       "evidence": "실제 격리 VS Code에서 동시 요청을 하나로 처리하고 재실행 뒤 저장 연결 한 개, SELECT 1 편집기와 성공 이력·결과 Webview 탭을 확인했다. 최소·최신 VS Code의 개발 VSIX Host 검사도 통과했다."
+    },
+    "D011-3": {
+      "status": "VERIFYING",
+      "localVerification": "PASSED",
+      "sourceCommit": "0514e450d37a0a2b06f65e3f537cda1f175d1748",
+      "sourceCi": "https://github.com/chimaek/dbunny/actions/runs/50735228109",
+      "check": "node scripts/verify-sample-vsix.cjs <vsix>",
+      "evidence": "검증된 CI VSIX로 Windows VS Code 1.100.0·1.151.1 실제 설치 후 같은 프로필의 다른 작업 폴더에서 각각 두 번 일반 실행했다. 샘플 연결·경로·저장 값 42, 기존 DB 파일 해시, 첫 SELECT 1 Webview 결과가 모두 유지됐다."
+    },
+    "D011": {
+      "status": "VERIFYING",
+      "children": ["D011-1", "D011-2", "D011-3"],
+      "acceptance": "기존 사용자 DB 파일 보존, 중복 연결 방지, 실제 설치와 재시작 후 샘플 데이터 보존, 첫 쿼리 Webview 렌더링을 확인했다."
     }
   },
   "targetMinutes": [
@@ -1104,7 +1118,7 @@
         {
           "id": "D011-3",
           "goal": "실제 VSIX의 샘플 경로 보존",
-          "target": "src/commands/index.ts",
+          "target": "scripts/verify-sample-vsix.cjs, scripts/sample-vsix-fixture.cjs",
           "after": [
             "D011-2"
           ]
@@ -1115,7 +1129,9 @@
         "src/commands/index.ts",
         "src/utils/demoDatabase.ts (신규)",
         "src/providers/sqliteProvider.ts",
-        "package.json"
+        "package.json",
+        "scripts/verify-sample-vsix.cjs",
+        "scripts/sample-vsix-fixture.cjs"
       ],
       "validation": "C/H/P · 새 프로필에서 명령 실행 후 SELECT 1. 두 번 실행해도 사용자 파일이 바뀌지 않고 샘플 연결 중복이 생기지 않는다.",
       "acceptance": "파일 경계/재실행 회귀와 첫 실행 화면. 샘플 데이터 확장은 D012."

@@ -85,6 +85,8 @@ Remove-Item Env:VSCODE_TEST_VERSIONS
 
 드라이버·번역·아이콘·SQLite WASM SELECT 1·격리 Host 활성화와 명령을 검사한다. 패키지·의존성·게시 설정을 바꾸면 수행한다. 테스트 DB·로그·소스맵·개인 설정·개발 문서를 패키지에 포함하지 않는다. 일반 개발 중에는 개인 편집기에 설치하는 대신 격리 검사를 사용한다.
 
+샘플 SQLite의 생성·경로·저장 경계를 변경하면 `node scripts/verify-sample-vsix.cjs dbunny.vsix`로 실제 설치와 재실행을 확인한다. 같은 격리 프로필에서 두 작업 폴더를 순서대로 열어 샘플 연결과 데이터, 기존 DB 파일 보존, 첫 쿼리의 Webview 결과를 검사한다. 실행 기록은 `test-results/sample-vsix`에 저장한다. 위의 `VSCODE_TEST_VERSIONS` 설정으로 검증할 버전을 선택할 수 있다.
+
 ### CI
 
 실제 분류는 [ci-plan](scripts/ci-plan.cjs), 필수 결과는 [ci-result](scripts/ci-result.cjs), 실행은 [workflow](.github/workflows/ci.yml)가 기준이다.
