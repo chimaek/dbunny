@@ -15,6 +15,7 @@ import { ConnectionConfig } from '../../types/database';
 import { MySQLProvider } from '../../providers/mysqlProvider';
 import { PostgresProvider } from '../../providers/postgresProvider';
 import { SQLiteProvider } from '../../providers/sqliteProvider';
+import { createConnection, type RowDataPacket } from 'mysql2/promise';
 
 // ── Helpers ──────────────────────────────────────────────
 
@@ -74,6 +75,19 @@ async function testMySQLSecurity() {
     try {
         await provider.connect();
         pass('MySQL 연결 성공');
+
+        const driver = await createConnection({
+            host: mysqlConfig.host, port: mysqlConfig.port, user: mysqlConfig.username,
+            password: mysqlConfig.password, database: mysqlConfig.database
+        });
+        try {
+            await driver.query("SET SESSION sql_mode = 'NO_BACKSLASH_ESCAPES'");
+            const value = "O'Brien\\sample";
+            const [rows] = await driver.query<RowDataPacket[]>('SELECT ? AS value', [value]);
+            assert(rows.length === 1 && rows[0].value === value, 'SQL 모드 변경 후 따옴표와 역슬래시 값 보존');
+        } finally {
+            await driver.end();
+        }
 
         // 테스트 테이블 생성
         await provider.executeQuery(`

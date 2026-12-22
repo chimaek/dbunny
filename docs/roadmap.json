@@ -1,12 +1,22 @@
 {
   "schemaVersion": 2,
-  "currentTask": "D012-1",
+  "currentTask": "R010-1",
   "lastWork": {
     "id": "D011-3",
     "status": "VERIFYING",
     "dateKst": "2026-12-23",
-    "baseCommit": "0514e450d37a0a2b06f65e3f537cda1f175d1748",
-    "summary": "전체 호환 CI를 통과한 VSIX를 두 VS Code 버전에 설치해 일반 프로세스 종료·재시작 뒤 샘플 경로, 연결 ID, 저장 데이터를 검증했다. 실제 설치 회귀 검사 명령을 추가했다.",
+    "baseCommit": "9decdaa44f816722c5e137758bca816426cb4683",
+    "summary": "실제 VSIX 설치·재시작 회귀 검사를 추가했고 CI에서 발견한 MySQL2와 PapaParse 보안 공지에 대응했다. 공개 3.3.0 기준의 보안 패치 후보를 다음 작업으로 연결했다.",
+    "ciRecovery": {
+      "failedCommit": "9decdaa44f816722c5e137758bca816426cb4683",
+      "failedRun": "https://github.com/chimaek/dbunny/actions/runs/51193902165",
+      "cause": "npm audit --omit=dev에서 mysql2와 PapaParse의 높은 등급 보안 공지를 확인했다.",
+      "advisories": [
+        "https://github.com/advisories/GHSA-f763-mv98-7rv9",
+        "https://github.com/advisories/GHSA-2m3w-6mh6-8j3w"
+      ],
+      "fix": "mysql2 3.27.0, PapaParse 5.7.2로 갱신하고 MySQL 세션 SQL 모드에서 따옴표·역슬래시 값 보존 회귀를 추가했다."
+    },
     "localChecks": {
       "sourceCi": "https://github.com/chimaek/dbunny/actions/runs/50735228109",
       "vsix": {
@@ -17,7 +27,19 @@
       },
       "installedSample": "같은 격리 프로필의 다른 두 작업 폴더에서 실제 설치 확장을 실행했다. 첫 SELECT 1 결과 셀과 재시작 뒤 값 42를 검사했고 샘플 경로·연결 ID·연결 한 개가 유지됐다. 각 버전에서 기존 사용자 SQLite 파일 두 개의 SHA-256이 그대로였다.",
       "firstRunUi": "두 버전의 실제 Webview DOM에서 한 행의 값 1과 셀 표시 상태를 확인했다. 네이티브 캡처는 창 소유자 식별 오류로 미확인이다.",
-      "scriptSyntax": "passed"
+      "scriptSyntax": "passed",
+      "securityVerification": {
+        "productionAuditFindings": 0,
+        "mysql2": "3.27.0",
+        "papaparse": "5.7.2",
+        "unitMocha": 211,
+        "standaloneSuites": 16,
+        "dockerIntegrationSuites": 22,
+        "mysqlSqlMode": "NO_BACKSLASH_ESCAPES 세션에서 따옴표와 역슬래시가 포함된 값을 바인딩해 그대로 반환하는 것을 확인했다.",
+        "packagedHostTestsPerVersion": 29,
+        "installedSampleVersions": ["1.100.0", "1.151.1"],
+        "updatedLocalVsixSha256": "557d2911fe2bcea3fd28b0b40b68143a48f0bab669b9dea20db8be4560d55202"
+      }
     }
   },
   "progress": {
@@ -1121,7 +1143,8 @@
           "target": "scripts/verify-sample-vsix.cjs, scripts/sample-vsix-fixture.cjs",
           "after": [
             "D011-2"
-          ]
+          ],
+          "nextTask": "R010-1"
         }
       ],
       "scope": "샘플 SQLite 생성/열기 명령을 만든다. 확장 전용 저장소의 고정 샘플 경로만 사용하고 기존 사용자 DB를 덮어쓰지 않는다.",
@@ -1135,6 +1158,50 @@
       ],
       "validation": "C/H/P · 새 프로필에서 명령 실행 후 SELECT 1. 두 번 실행해도 사용자 파일이 바뀌지 않고 샘플 연결 중복이 생기지 않는다.",
       "acceptance": "파일 경계/재실행 회귀와 첫 실행 화면. 샘플 데이터 확장은 D012."
+    },
+    {
+      "id": "R010",
+      "title": "MySQL과 CSV 의존성 보안 패치",
+      "kind": "release",
+      "plannedVersion": "3.3.1",
+      "sourceTag": "v3.3.0",
+      "dependsOn": [
+        "R002",
+        "D011"
+      ],
+      "units": [
+        {
+          "id": "R010-1",
+          "goal": "3.3.1 보안 패치 후보 준비와 검증",
+          "target": "package.json, package-lock.json, CHANGELOG.md, README.md",
+          "after": [
+            "R002",
+            "D011"
+          ],
+          "nextTask": "R010-2",
+          "acceptance": "공개 v3.3.0에서 출발한 보안 패치 브랜치의 버전·범위·SHA·VSIX·전체 CI 결과를 기록한다."
+        },
+        {
+          "id": "R010-2",
+          "goal": "승인된 보안 패치의 Marketplace 게시와 공개 확인",
+          "target": ".github/workflows/publish.yml, docs/releases/<version>.json, GitHub Release",
+          "after": [
+            "R010-1"
+          ],
+          "nextTask": "D012-1",
+          "acceptance": "후보 SHA의 게시 승인을 확인한 뒤 releasePolicy.publish를 수행한다."
+        }
+      ],
+      "scope": "공개 v3.3.0의 소스에서 mysql2 3.27.0과 PapaParse 5.7.2 및 필요한 잠금 파일 변경을 반영한 보안 패치 후보를 별도 브랜치에서 준비한다.",
+      "paths": [
+        "package.json",
+        "package-lock.json",
+        "CHANGELOG.md",
+        "README.md",
+        "docs/releases/<version>.json"
+      ],
+      "validation": "C/H/D/P · npm audit --omit=dev 결과와 MySQL·CSV 회귀, 최소·최신 VS Code의 실제 VSIX를 확인한다. 후보 브랜치에서 full=true 전체 CI를 실행한다.",
+      "acceptance": "검증된 보안 패치와 공개 패키지의 버전·해시·게시 기록을 확인한다."
     },
     {
       "id": "D012",

@@ -743,8 +743,8 @@
   },
   "dependencies": {
     "mongodb": "^7.10.0",
-    "mysql2": "3.24.6",
-    "papaparse": "^5.5.3",
+    "mysql2": "3.27.0",
+    "papaparse": "^5.7.2",
     "pg": "^8.13.1",
     "redis": "^4.7.0",
     "sql-formatter": "^15.4.0",
