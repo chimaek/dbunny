@@ -1,46 +1,16 @@
 {
   "schemaVersion": 2,
-  "currentTask": "R010-1",
+  "currentTask": "R010-2",
   "lastWork": {
-    "id": "D011-3",
+    "id": "R010-1",
     "status": "VERIFYING",
-    "dateKst": "2026-12-23",
-    "baseCommit": "9decdaa44f816722c5e137758bca816426cb4683",
-    "summary": "실제 VSIX 설치·재시작 회귀 검사를 추가했고 CI에서 발견한 MySQL2와 PapaParse 보안 공지에 대응했다. 공개 3.3.0 기준의 보안 패치 후보를 다음 작업으로 연결했다.",
-    "ciRecovery": {
-      "failedCommit": "9decdaa44f816722c5e137758bca816426cb4683",
-      "failedRun": "https://github.com/chimaek/dbunny/actions/runs/51193902165",
-      "cause": "npm audit --omit=dev에서 mysql2와 PapaParse의 높은 등급 보안 공지를 확인했다.",
-      "advisories": [
-        "https://github.com/advisories/GHSA-f763-mv98-7rv9",
-        "https://github.com/advisories/GHSA-2m3w-6mh6-8j3w"
-      ],
-      "fix": "mysql2 3.27.0, PapaParse 5.7.2로 갱신하고 MySQL 세션 SQL 모드에서 따옴표·역슬래시 값 보존 회귀를 추가했다."
-    },
-    "localChecks": {
-      "sourceCi": "https://github.com/chimaek/dbunny/actions/runs/50735228109",
-      "vsix": {
-        "artifactId": 17409919113,
-        "sha256": "9872d97b6e5a211cc2a7ce9d4baa48c425f154ef7794827cea79d708b1e6eadc",
-        "installedVersions": ["1.100.0", "1.151.1"],
-        "launchesPerVersion": 2
-      },
-      "installedSample": "같은 격리 프로필의 다른 두 작업 폴더에서 실제 설치 확장을 실행했다. 첫 SELECT 1 결과 셀과 재시작 뒤 값 42를 검사했고 샘플 경로·연결 ID·연결 한 개가 유지됐다. 각 버전에서 기존 사용자 SQLite 파일 두 개의 SHA-256이 그대로였다.",
-      "firstRunUi": "두 버전의 실제 Webview DOM에서 한 행의 값 1과 셀 표시 상태를 확인했다. 네이티브 캡처는 창 소유자 식별 오류로 미확인이다.",
-      "scriptSyntax": "passed",
-      "securityVerification": {
-        "productionAuditFindings": 0,
-        "mysql2": "3.27.0",
-        "papaparse": "5.7.2",
-        "unitMocha": 211,
-        "standaloneSuites": 16,
-        "dockerIntegrationSuites": 22,
-        "mysqlSqlMode": "NO_BACKSLASH_ESCAPES 세션에서 따옴표와 역슬래시가 포함된 값을 바인딩해 그대로 반환하는 것을 확인했다.",
-        "packagedHostTestsPerVersion": 29,
-        "installedSampleVersions": ["1.100.0", "1.151.1"],
-        "updatedLocalVsixSha256": "557d2911fe2bcea3fd28b0b40b68143a48f0bab669b9dea20db8be4560d55202"
-      }
-    }
+    "dateKst": "2026-12-24",
+    "baseCommit": "c45896ebd479d1eab6a5643bf66b274b6b4bbc47",
+    "summary": "공개 v3.3.0에서 분기한 보안 패치 후보의 전체 호환 CI, 전용 DB, VSIX와 업그레이드를 검증했다. R010-2에서 승인된 후보 SHA로 게시한다.",
+    "candidateVersion": "3.3.1",
+    "candidateBranch": "codex/security-3.3.1",
+    "candidateCommit": "68c4c2ee43f88c872e3352f83724d50d544ba3a1",
+    "candidateCi": "https://github.com/chimaek/dbunny/actions/runs/51550612980"
   },
   "progress": {
     "D001-1": {
@@ -544,17 +514,89 @@
       "evidence": "실제 격리 VS Code에서 동시 요청을 하나로 처리하고 재실행 뒤 저장 연결 한 개, SELECT 1 편집기와 성공 이력·결과 Webview 탭을 확인했다. 최소·최신 VS Code의 개발 VSIX Host 검사도 통과했다."
     },
     "D011-3": {
-      "status": "VERIFYING",
+      "status": "DONE",
       "localVerification": "PASSED",
+      "commit": "c45896ebd479d1eab6a5643bf66b274b6b4bbc47",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/51195835570",
+      "ciRecovery": {
+        "failedCommit": "9decdaa44f816722c5e137758bca816426cb4683",
+        "failedRun": "https://github.com/chimaek/dbunny/actions/runs/51193902165",
+        "cause": "npm audit --omit=dev에서 mysql2와 PapaParse의 높은 등급 보안 공지를 확인했다.",
+        "advisories": [
+          "https://github.com/advisories/GHSA-f763-mv98-7rv9",
+          "https://github.com/advisories/GHSA-2m3w-6mh6-8j3w"
+        ],
+        "fix": "mysql2 3.27.0, PapaParse 5.7.2로 갱신하고 MySQL 세션 SQL 모드에서 따옴표·역슬래시 값 보존 회귀를 추가했다."
+      },
+      "securityVerification": {
+        "productionAuditFindings": 0,
+        "mysql2": "3.27.0",
+        "papaparse": "5.7.2",
+        "unitMocha": 211,
+        "standaloneSuites": 16,
+        "dockerIntegrationSuites": 22,
+        "mysqlSqlMode": "NO_BACKSLASH_ESCAPES 세션에서 따옴표와 역슬래시가 포함된 값을 바인딩해 그대로 반환하는 것을 확인했다.",
+        "packagedHostTestsPerVersion": 29,
+        "installedSampleVersions": [
+          "1.100.0",
+          "1.151.1"
+        ],
+        "updatedLocalVsixSha256": "557d2911fe2bcea3fd28b0b40b68143a48f0bab669b9dea20db8be4560d55202"
+      },
       "sourceCommit": "0514e450d37a0a2b06f65e3f537cda1f175d1748",
       "sourceCi": "https://github.com/chimaek/dbunny/actions/runs/50735228109",
       "check": "node scripts/verify-sample-vsix.cjs <vsix>",
       "evidence": "검증된 CI VSIX로 Windows VS Code 1.100.0·1.151.1 실제 설치 후 같은 프로필의 다른 작업 폴더에서 각각 두 번 일반 실행했다. 샘플 연결·경로·저장 값 42, 기존 DB 파일 해시, 첫 SELECT 1 Webview 결과가 모두 유지됐다."
     },
     "D011": {
-      "status": "VERIFYING",
+      "status": "DONE",
       "children": ["D011-1", "D011-2", "D011-3"],
-      "acceptance": "기존 사용자 DB 파일 보존, 중복 연결 방지, 실제 설치와 재시작 후 샘플 데이터 보존, 첫 쿼리 Webview 렌더링을 확인했다."
+      "acceptance": "기존 사용자 DB 파일 보존, 중복 연결 방지, 실제 설치와 재시작 후 샘플 데이터 보존, 첫 쿼리 Webview 렌더링을 확인했다.",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/51195835570"
+    },
+    "R010-1": {
+      "status": "DONE",
+      "candidateVersion": "3.3.1",
+      "baselineVersion": "3.3.0",
+      "dateKst": "2026-12-24",
+      "sourceTag": "v3.3.0",
+      "sourceCommit": "076ec1cdd1c49fa6fd7914d3abef19d2383a6d40",
+      "candidateBranch": "codex/security-3.3.1",
+      "candidateCommit": "68c4c2ee43f88c872e3352f83724d50d544ba3a1",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/51550612980",
+      "scope": "공개 태그에서 mysql2 3.27.0과 PapaParse 5.7.2, 잠금 파일, 패치 버전, 한영 README와 변경 이력, MySQL 회귀 검사를 반영했다. 5개 파일의 차이와 등록 명령 목록 일치를 검증했다.",
+      "candidateArtifact": {
+        "id": 17754315456,
+        "archiveDigest": "sha256:555fca8d1e7a6f12e3856b1d45f236252f143ce93b0dad24d4d65f539dc5772a",
+        "vsixSha256": "4b4bbe0d9a79cd476a86f8b83753b8d5c119355264f7090b46972fdd8c2798d4",
+        "expiresAtUtc": "2026-12-31T09:01:04Z"
+      },
+      "localPackage": {
+        "sha256": "008ee0e61abc5d8ed9b77c812cc9837808c3ae50c2dff54b4de344815ba8f9a5"
+      },
+      "localChecks": {
+        "typesLintBuild": "passed",
+        "unitMocha": 211,
+        "standaloneSuites": 16,
+        "ciPolicy": 12,
+        "productionAuditFindings": 0,
+        "dockerIntegrationSuites": 22,
+        "mysql": "전용 MySQL의 NO_BACKSLASH_ESCAPES 세션에서 따옴표와 역슬래시가 있는 바인딩 값을 그대로 조회했다.",
+        "csv": "따옴표와 구분자가 들어간 CSV 파싱과 DB 가져오기를 검증했다.",
+        "packagedHost": {
+          "versions": [
+            "1.100.0",
+            "stable"
+          ],
+          "stableVersionOnWindows": "1.151.1",
+          "testsPerVersion": 26
+        },
+        "ciVsix": "후보 CI가 만든 VSIX의 매니페스트·예정 태그 v3.3.1, 한영 README·변경 이력, 드라이버와 SQLite WASM을 검증했다. Windows의 VS Code 1.100.0에서 PostgreSQL 쿼리 수명주기 3건을 포함한 Host 29건이 통과했다.",
+        "upgrade": "해시를 확인한 공개 3.3.0과 CI의 3.3.1 후보를 같은 격리 VS Code 1.100.0 프로필에 순서대로 수동 설치했다. 합성 연결·SecretStorage·북마크·쿼리 이력을 유지했고 전용 PostgreSQL에서 조회 성공과 읽기 전용 DDL 차단을 확인했다."
+      },
+      "publicationApproval": "PENDING",
+      "ciAttempt": 2,
+      "fullCi": "Linux 패키징, 전용 DB 통합, 동일 VSIX의 최소·최신 VS Code 호환 검사(Linux, Windows, macOS)를 통과했다. 첫 시도에서 러너 배정이 취소된 macOS 작업을 같은 SHA에서 재실행했다."
     }
   },
   "targetMinutes": [

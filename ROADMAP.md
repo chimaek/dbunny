@@ -32,7 +32,7 @@
 
 - **R001 · 3.2.1 공개 완료.** 쿼리 탭 연결 복구, Diff 중복 키 처리, 안전한 연결 실패 안내를 포함했다. [게시 기록](docs/releases/3.2.1.json)
 - **R002 · 3.3.0 공개 완료.** 연결과 쿼리 실행 안정화, 안전한 연결 진단, 통계 오류 구분, 모니터링 조회 개선을 포함했다. [게시 기록](docs/releases/3.3.0.json)
-- **R010 · 3.3.1 보안 패치 후보.** 공개 3.3.0의 MySQL2와 PapaParse 의존성을 갱신한다. D011 완료 후 후보를 검증하고 게시 승인에 따라 공개한다. [MySQL2 보안 공지](https://github.com/advisories/GHSA-f763-mv98-7rv9) · [PapaParse 보안 공지](https://github.com/advisories/GHSA-2m3w-6mh6-8j3w)
+- **R010 · 3.3.1 게시 승인 대기.** 공개 3.3.0을 기반으로 MySQL2와 PapaParse를 갱신했다. 전체 호환 검사와 업그레이드 검증을 통과한 후보를 승인 후 `R010-2`에서 게시한다. [후보 커밋](https://github.com/chimaek/dbunny/commit/68c4c2ee43f88c872e3352f83724d50d544ba3a1) · [전체 CI](https://github.com/chimaek/dbunny/actions/runs/51550612980) · [MySQL2 보안 공지](https://github.com/advisories/GHSA-f763-mv98-7rv9) · [PapaParse 보안 공지](https://github.com/advisories/GHSA-2m3w-6mh6-8j3w)
 - **R003 · D020과 D030 완료 후.** 첫 JOIN 체험과 행 삭제 확인을 배포한다.
 - **R004 · D040 완료 후.** 쿼리 취소와 SQLite 조회 중 화면 응답성 개선을 배포한다.
 - **R005 · D050·D056·D060 완료 후.** 대량 조회, CSV와 가져오기 복구를 묶는다.
