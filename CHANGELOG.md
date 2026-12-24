@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.1]
+
+### Security
+
+- Update mysql2 to 3.27.0 for the [SQL mode handling fix](https://github.com/advisories/GHSA-f763-mv98-7rv9).
+- Update PapaParse to 5.7.2 for the [quoted CSV parsing fix](https://github.com/advisories/GHSA-2m3w-6mh6-8j3w).
+
 ## [3.3.0]
 
 ### Added
