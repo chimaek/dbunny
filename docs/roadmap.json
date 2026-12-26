@@ -1,16 +1,33 @@
 {
   "schemaVersion": 2,
-  "currentTask": "R010-2",
+  "currentTask": "D012-1",
   "lastWork": {
-    "id": "R010-1",
+    "id": "R010-2",
     "status": "VERIFYING",
-    "dateKst": "2026-12-24",
-    "baseCommit": "c45896ebd479d1eab6a5643bf66b274b6b4bbc47",
-    "summary": "공개 v3.3.0에서 분기한 보안 패치 후보의 전체 호환 CI, 전용 DB, VSIX와 업그레이드를 검증했다. R010-2에서 승인된 후보 SHA로 게시한다.",
-    "candidateVersion": "3.3.1",
-    "candidateBranch": "codex/security-3.3.1",
-    "candidateCommit": "68c4c2ee43f88c872e3352f83724d50d544ba3a1",
-    "candidateCi": "https://github.com/chimaek/dbunny/actions/runs/51550612980"
+    "dateKst": "2026-12-26",
+    "baseCommit": "33e839b3c4b019d8e3291b02740d2894765bccc2",
+    "summary": "승인된 3.3.1 보안 패치를 게시하고 공개 버전, 한·영 README와 변경 이력, VSIX 해시, 설치와 3.3.0 수동 업그레이드를 검증했다.",
+    "release": {
+      "version": "3.3.1",
+      "sourceTag": "v3.3.1",
+      "sourceCommit": "68c4c2ee43f88c872e3352f83724d50d544ba3a1",
+      "workflowUrl": "https://github.com/chimaek/dbunny/actions/runs/51872655059",
+      "marketplaceUrl": "https://marketplace.visualstudio.com/items?itemName=chimaek.dbunny",
+      "githubRelease": "https://github.com/chimaek/dbunny/releases/tag/v3.3.1",
+      "publication": "docs/releases/3.3.1.json"
+    },
+    "localChecks": {
+      "tagPackageVersion": "v3.3.1",
+      "marketplaceVsixMatch": true,
+      "verifiedEntries": 1239,
+      "hostTestsPerVersion": 26,
+      "vscodeVersions": [
+        "1.100.0",
+        "stable"
+      ],
+      "stable": "1.151.1",
+      "upgrade": "저장 연결·SecretStorage·북마크·쿼리 이력 유지와 전용 PostgreSQL의 조회 및 읽기 전용 보호를 확인했다."
+    }
   },
   "progress": {
     "D001-1": {
@@ -594,9 +611,34 @@
         "ciVsix": "후보 CI가 만든 VSIX의 매니페스트·예정 태그 v3.3.1, 한영 README·변경 이력, 드라이버와 SQLite WASM을 검증했다. Windows의 VS Code 1.100.0에서 PostgreSQL 쿼리 수명주기 3건을 포함한 Host 29건이 통과했다.",
         "upgrade": "해시를 확인한 공개 3.3.0과 CI의 3.3.1 후보를 같은 격리 VS Code 1.100.0 프로필에 순서대로 수동 설치했다. 합성 연결·SecretStorage·북마크·쿼리 이력을 유지했고 전용 PostgreSQL에서 조회 성공과 읽기 전용 DDL 차단을 확인했다."
       },
-      "publicationApproval": "PENDING",
+      "publicationApproval": "APPROVED",
+      "approvedCommit": "68c4c2ee43f88c872e3352f83724d50d544ba3a1",
+      "recordCommit": "33e839b3c4b019d8e3291b02740d2894765bccc2",
+      "recordCi": "https://github.com/chimaek/dbunny/actions/runs/51554759965",
       "ciAttempt": 2,
       "fullCi": "Linux 패키징, 전용 DB 통합, 동일 VSIX의 최소·최신 VS Code 호환 검사(Linux, Windows, macOS)를 통과했다. 첫 시도에서 러너 배정이 취소된 macOS 작업을 같은 SHA에서 재실행했다."
+    },
+    "R010-2": {
+      "status": "DONE",
+      "version": "3.3.1",
+      "sourceTag": "v3.3.1",
+      "sourceCommit": "68c4c2ee43f88c872e3352f83724d50d544ba3a1",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/51872655059",
+      "githubRelease": "https://github.com/chimaek/dbunny/releases/tag/v3.3.1",
+      "githubReleasePublishedAtUtc": "2026-12-26T01:02:21Z",
+      "publication": "docs/releases/3.3.1.json",
+      "marketplaceVersionLastUpdatedKst": "2026-12-26 10:01:20 KST"
+    },
+    "R010": {
+      "status": "DONE",
+      "children": [
+        "R010-1",
+        "R010-2"
+      ],
+      "version": "3.3.1",
+      "marketplaceUrl": "https://marketplace.visualstudio.com/items?itemName=chimaek.dbunny",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/51872655059",
+      "githubRelease": "https://github.com/chimaek/dbunny/releases/tag/v3.3.1"
     }
   },
   "targetMinutes": [

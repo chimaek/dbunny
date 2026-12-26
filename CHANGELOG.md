@@ -11,9 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Open Sample SQLite Database creates an extension-owned sample database and opens a starting SQL query without needing a database server. Reopening the sample preserves its saved data.
 
+## [3.3.1]
+
 ### Security
 
-- Update mysql2 to 3.27.0 and PapaParse to 5.7.2 to incorporate upstream security fixes.
+- Update mysql2 to 3.27.0 for the [SQL mode handling fix](https://github.com/advisories/GHSA-f763-mv98-7rv9).
+- Update PapaParse to 5.7.2 for the [quoted CSV parsing fix](https://github.com/advisories/GHSA-2m3w-6mh6-8j3w).
 
 ## [3.3.0]
 

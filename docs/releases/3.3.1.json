@@ -1,0 +1,61 @@
+{
+  "extensionId": "chimaek.dbunny",
+  "version": "3.3.1",
+  "sourceTag": "v3.3.1",
+  "sourceCommit": "68c4c2ee43f88c872e3352f83724d50d544ba3a1",
+  "workflowRunId": 51872655059,
+  "workflowUrl": "https://github.com/chimaek/dbunny/actions/runs/51872655059",
+  "candidateWorkflowUrl": "https://github.com/chimaek/dbunny/actions/runs/51550612980",
+  "candidateVsixSha256": "4b4bbe0d9a79cd476a86f8b83753b8d5c119355264f7090b46972fdd8c2798d4",
+  "candidateContentMatch": true,
+  "comparedEntries": 1239,
+  "marketplaceUrl": "https://marketplace.visualstudio.com/items?itemName=chimaek.dbunny",
+  "githubReleaseUrl": "https://github.com/chimaek/dbunny/releases/tag/v3.3.1",
+  "publishMethod": "GitHub Actions OIDC Trusted Publishing",
+  "publishCommandCompletedAtUtc": "2026-12-26T00:51:54.000Z",
+  "publishCommandCompletedAtKst": "2026-12-26 09:51:54 KST",
+  "marketplaceVersionLastUpdatedUtc": "2026-12-26T01:01:20.573Z",
+  "marketplaceVersionLastUpdatedKst": "2026-12-26 10:01:20 KST",
+  "verifiedAtUtc": "2026-12-26T01:01:55.829Z",
+  "galleryVsixUrl": "https://marketplace.visualstudio.com/_apis/public/gallery/publishers/chimaek/vsextensions/dbunny/3.3.1/vspackage",
+  "verifiedArtifact": {
+    "id": 17882542121,
+    "archiveDigest": "sha256:6c19a3effe68c92dca48fb0b37c2cd19dda34d21557669c8842bf0a2745a6079"
+  },
+  "verifiedVsixSha256": "9214e835dd58d0571b7b861b63ad82a45c910efc46e1e66c3cfebe0af37c8c36",
+  "marketplaceVsixSha256": "9214e835dd58d0571b7b861b63ad82a45c910efc46e1e66c3cfebe0af37c8c36",
+  "payloadMatch": true,
+  "payloadSha256": {
+    "extension/package.json": "010773c5cbc899340e224ae1c94b50dab4c7103d7242f1971d759350b458524a",
+    "extension/readme.md": "18d07a128289276a545e29f010d6ef807d4d15950bc1c9372ecfc20ed605bc43",
+    "extension/changelog.md": "03c56cf52f518501616db239a1d18495bfa10808455199a4993ef205ef4d3fcb",
+    "extension/dist/extension.js": "8f5caa329762dc60b0e3ad63096bef62165e13bc6b966656c1ada81a8c3f4d5b",
+    "extension/src/locales/en.json": "0d1af3edc2470189120243e8fd3b0f0b363362cdce576f465bd691ab8598de40",
+    "extension/src/locales/ko.json": "27da0af377191ed01ac61f0bd64534a2bbe08476a525b1d34ca1f5be6bce4ca4"
+  },
+  "publicListing": {
+    "version": "3.3.1",
+    "marketplaceOverview": "passed",
+    "marketplaceChangelog": "passed",
+    "bilingualReadme": "passed",
+    "demoImageHttp": 200,
+    "overviewUrl": "https://marketplace.visualstudio.com/items?itemName=chimaek.dbunny&ssr=true",
+    "readmeUrl": "https://chimaek.gallerycdn.vsassets.io/extensions/chimaek/dbunny/3.3.1/1798246309002/Microsoft.VisualStudio.Services.Content.Details",
+    "changelogUrl": "https://chimaek.gallerycdn.vsassets.io/extensions/chimaek/dbunny/3.3.1/1798246309002/Microsoft.VisualStudio.Services.Content.Changelog",
+    "verifiedAtUtc": "2026-12-26T01:01:55.829Z"
+  },
+  "postPublishRuntime": {
+    "verifiedDateKst": "2026-12-26",
+    "os": "Windows",
+    "vscodeVersions": [
+      "1.100.0",
+      "stable"
+    ],
+    "resolvedStableVersion": "1.151.1",
+    "hostTestsPerVersion": 26,
+    "isolatedInstall": "VS Code 1.100.0 CLI listed chimaek.dbunny@3.3.1",
+    "status": "passed",
+    "command": "npm run test:package -- test-results/releases/v3.3.1/dbunny-3.3.1-marketplace.vsix"
+  },
+  "upgradeValidation": "공개 3.3.0에서 공개 3.3.1로 같은 격리 VS Code 1.100.0 프로필에 VSIX를 수동 설치했다. 합성 연결, SecretStorage, 북마크, 쿼리 이력 보존과 Docker PostgreSQL 조회 및 읽기 전용 보호를 확인했다."
+}
