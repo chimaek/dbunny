@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Open Sample SQLite Database creates an extension-owned sample database and opens a starting SQL query without needing a database server. Reopening the sample preserves its saved data.
+- Open Sample SQLite Database opens a Korean orders example with three related tables and a JOIN query that includes customers with no orders. Reopening preserves edits. Reset Sample SQLite Database restores the extension-owned file after confirmation.
 
 ## [3.3.1]
 

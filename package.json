@@ -89,6 +89,11 @@
         "category": "DBunny"
       },
       {
+        "command": "dbunny.resetSampleDatabase",
+        "title": "Reset Sample SQLite Database",
+        "category": "DBunny"
+      },
+      {
         "command": "dbunny.editConnection",
         "title": "Edit Connection",
         "category": "DBunny",

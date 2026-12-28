@@ -148,6 +148,18 @@ A fast and friendly database management extension for VS Code. Connect to 6 diff
 
 ### Quick Start
 
+**Try the orders example.** Run **DBunny: Open Sample SQLite Database** from the Command Palette and press `Ctrl+Enter` (`Cmd+Enter` on macOS). The [starter query](https://github.com/chimaek/dbunny/blob/main/resources/samples/orders.sql) joins three customers, three products and four orders. It includes customers with zero orders.
+
+| customer | order_count | total_krw |
+|---|---:|---:|
+| 달토끼 | 2 | 19000 |
+| 별토끼 | 2 | 17000 |
+| 구름토끼 | 0 | 0 |
+
+Reopening keeps your edits. **DBunny: Reset Sample SQLite Database** asks for confirmation before replacing the extension's `dbunny-sample.sqlite` file, including any tables you added there.
+
+**Connect to your database**
+
 1. Click the **DBunny** icon in the Activity Bar
 2. Click **+** to add a new connection
 3. Select database type and enter credentials
@@ -344,6 +356,18 @@ VS Code에서 6종의 데이터베이스를 연결하고, 쿼리를 작성하고
 - 모든 실행 경로에 읽기 전용 검사 적용, CTE 쓰기·관리 명령 차단. 권한 통제에는 DB 읽기 전용 계정을 함께 사용
 
 ### 빠른 시작
+
+**주문 예제 실행하기.** 명령 팔레트에서 **DBunny: Open Sample SQLite Database**를 선택하고 `Ctrl+Enter`(macOS는 `Cmd+Enter`)를 누르세요. [첫 쿼리](https://github.com/chimaek/dbunny/blob/main/resources/samples/orders.sql)는 고객 3명, 상품 3개, 주문 4건을 연결해 주문이 없는 고객까지 보여줍니다.
+
+| 고객 | 주문 건수 | 합계(원) |
+|---|---:|---:|
+| 달토끼 | 2 | 19000 |
+| 별토끼 | 2 | 17000 |
+| 구름토끼 | 0 | 0 |
+
+다시 열면 편집한 데이터가 유지됩니다. **DBunny: Reset Sample SQLite Database**에서 초기화를 확인하면 확장 전용 저장소의 `dbunny-sample.sqlite` 파일을 처음 상태로 교체합니다. 샘플 파일에 직접 추가한 테이블도 함께 삭제됩니다.
+
+**내 데이터베이스 연결하기**
 
 1. Activity Bar에서 **DBunny** 아이콘 클릭
 2. **+** 버튼으로 새 연결 추가

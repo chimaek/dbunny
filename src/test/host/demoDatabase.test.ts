@@ -6,7 +6,13 @@ import * as vscode from 'vscode';
 import { ConnectionManager } from '../../managers/connectionManager';
 import { SQLiteProvider } from '../../providers/sqliteProvider';
 import type { ConnectionConfig } from '../../types/database';
-import { getOrCreateDemoConnection } from '../../utils/demoDatabase';
+import { getOrCreateDemoConnection, readDemoQuery } from '../../utils/demoDatabase';
+
+const expectedTotals = [
+    { customer: '달토끼', order_count: 2, total_krw: 19000 },
+    { customer: '별토끼', order_count: 2, total_krw: 17000 },
+    { customer: '구름토끼', order_count: 0, total_krw: 0 }
+];
 
 const sqlite = (id: string, database: string): ConnectionConfig => ({
     id, name: id, type: 'sqlite', host: '', port: 0, username: '', database
@@ -101,12 +107,63 @@ suite('Sample SQLite storage', () => {
         assert.equal(manager.getAllConnections().length, 2);
     });
 
+    test('seeds three related tables once and enforces their keys across saves and reconnects', async () => {
+        const sql = await readDemoQuery(context.extensionPath);
+        const sample = await getOrCreateDemoConnection(manager, 'Sample SQLite');
+        await manager.connect(sample.id);
+        const counts = 'SELECT (SELECT COUNT(*) FROM customers) AS customers, ' +
+            '(SELECT COUNT(*) FROM products) AS products, (SELECT COUNT(*) FROM orders) AS orders';
+        assert.deepEqual((await manager.executeQuery(counts)).rows, [{ customers: 3, products: 3, orders: 4 }]);
+        assert.deepEqual((await manager.executeQuery(sql)).rows, expectedTotals);
+        assert.deepEqual((await manager.executeQuery('PRAGMA foreign_key_check')).rows, []);
+        const foreignKeys = await manager.executeQuery('PRAGMA foreign_key_list(orders)');
+        assert.deepEqual(foreignKeys.rows.map(row => [row.from, row.table, row.to]).sort(),
+            [['customer_id', 'customers', 'id'], ['product_id', 'products', 'id']]);
+        await manager.executeQuery('UPDATE orders SET quantity = 3 WHERE id = 1');
+        await assert.rejects(manager.executeQuery('UPDATE orders SET customer_id = 99 WHERE id = 1'), /FOREIGN KEY/);
+        await manager.disconnect();
+        assert.equal((await getOrCreateDemoConnection(manager, 'Sample SQLite')).id, sample.id);
+        await manager.connect(sample.id);
+        await assert.rejects(manager.executeQuery('UPDATE orders SET product_id = 99 WHERE id = 1'), /FOREIGN KEY/);
+        assert.deepEqual((await manager.executeQuery(counts)).rows, [{ customers: 3, products: 3, orders: 4 }]);
+        assert.deepEqual((await manager.executeQuery(sql)).rows, [
+            { ...expectedTotals[0], total_krw: 22500 }, ...expectedTotals.slice(1)
+        ]);
+    });
+
+    test('adds the example once to the legacy sample and resets only the extension sample', async () => {
+        fs.mkdirSync(storage);
+        const filename = path.join(storage, 'dbunny-sample.sqlite');
+        await createDatabase(sqlite('legacy', filename));
+        const legacy = fs.readFileSync(filename);
+        legacy.writeUInt32BE(0x4442554e, 68);
+        fs.writeFileSync(filename, legacy);
+        const userFile = path.join(root, 'dbunny-sample.sqlite');
+        fs.copyFileSync(filename, userFile);
+        await manager.addConnection(sqlite('user', userFile));
+        const sample = await getOrCreateDemoConnection(manager, 'Sample SQLite');
+        await manager.connect(sample.id);
+        const sql = await readDemoQuery(context.extensionPath);
+        assert.deepEqual((await manager.executeQuery('SELECT value FROM original_data')).rows, [{ value: 7 }]);
+        assert.deepEqual((await manager.executeQuery(sql)).rows, expectedTotals);
+        await manager.executeQuery('DELETE FROM orders');
+        assert.equal((await getOrCreateDemoConnection(manager, 'Sample SQLite')).id, sample.id);
+        assert.deepEqual((await manager.executeQuery('SELECT COUNT(*) AS n FROM orders')).rows, [{ n: 0 }]);
+        const restored = await getOrCreateDemoConnection(manager, 'Sample SQLite', true);
+        assert.equal(restored.id, sample.id);
+        await manager.connect(restored.id);
+        assert.deepEqual((await manager.executeQuery(sql)).rows, expectedTotals);
+        assert.equal(manager.getAllConnections().length, 2);
+        assert.deepEqual(fs.readFileSync(userFile), legacy);
+    });
+
     test('leaves a pre-existing ordinary SQLite database at the sample filename intact', async () => {
         fs.mkdirSync(storage);
         const filename = path.join(storage, 'dbunny-sample.sqlite');
         await createDatabase(sqlite('ordinary', filename));
         const before = fs.readFileSync(filename);
         await assert.rejects(getOrCreateDemoConnection(manager, 'Sample SQLite'), /Invalid sample database file/);
+        await assert.rejects(getOrCreateDemoConnection(manager, 'Sample SQLite', true), /Invalid sample database file/);
         assert.deepEqual(fs.readFileSync(filename), before);
         assert.equal(manager.getAllConnections().length, 0);
     });
@@ -134,9 +191,10 @@ suite('Sample SQLite command', () => {
             ]);
             query = vscode.window.activeTextEditor?.document;
             assert.equal(query?.languageId, 'sql');
-            assert.equal(query?.getText(), 'SELECT 1;');
+            const example = (await readDemoQuery(extension.extensionPath)).trim();
+            assert.equal(query?.getText(), example);
             assert.equal(vscode.workspace.textDocuments.filter(doc => !previous.has(doc) &&
-                doc.isUntitled && doc.getText() === 'SELECT 1;').length, 1);
+                doc.isUntitled && doc.getText() === example).length, 1);
 
             await vscode.commands.executeCommand('dbunny.executeQuery');
             assert.ok(resultTabs().length > 0);

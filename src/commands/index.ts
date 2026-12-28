@@ -24,7 +24,7 @@ import { StatisticsPanel } from '../webview/StatisticsPanel';
 import { ChartPanel } from '../webview/ChartPanel';
 import { DiffPanel } from '../webview/DiffPanel';
 import { RoutinePanel } from '../webview/RoutinePanel';
-import { getOrCreateDemoConnection } from '../utils/demoDatabase';
+import { getOrCreateDemoConnection, readDemoQuery } from '../utils/demoDatabase';
 
 /**
  * Register all commands
@@ -50,10 +50,19 @@ export function registerCommands(
 
     // Open Sample SQLite Database
     let openingSample: Promise<void> | undefined;
-    const openSample = async () => {
+    const openSample = async (reset: boolean) => {
+        if (reset) {
+            const confirm = i18n.t('messages.resetSampleDatabase');
+            const choice = await vscode.window.showWarningMessage(
+                i18n.t('messages.resetSampleWarning'), { modal: true }, confirm
+            );
+            if (choice !== confirm) { return; }
+        }
         let sample: ConnectionConfig;
+        let content: string;
         try {
-            sample = await getOrCreateDemoConnection(connectionManager, i18n.t('messages.sampleDatabaseName'));
+            content = (await readDemoQuery(context.extensionPath)).trim();
+            sample = await getOrCreateDemoConnection(connectionManager, i18n.t('messages.sampleDatabaseName'), reset);
         } catch {
             void vscode.window.showErrorMessage(i18n.t('messages.sampleDatabaseFailed'));
             return;
@@ -64,17 +73,19 @@ export function registerCommands(
                 () => connectionManager.connect(sample.id)
             );
             connectionTreeProvider.refresh();
-            const document = await vscode.workspace.openTextDocument({ language: 'sql', content: 'SELECT 1;' });
+            const document = await vscode.workspace.openTextDocument({ language: 'sql', content });
             await vscode.window.showTextDocument(document);
         } catch (error) {
             connectionManager.diagnostics.showFailure(error);
         }
     };
+    const showSample = (reset: boolean) => {
+        openingSample ??= openSample(reset).finally(() => { openingSample = undefined; });
+        return openingSample;
+    };
     context.subscriptions.push(
-        vscode.commands.registerCommand('dbunny.openSampleDatabase', () => {
-            openingSample ??= openSample().finally(() => { openingSample = undefined; });
-            return openingSample;
-        })
+        vscode.commands.registerCommand('dbunny.openSampleDatabase', () => showSample(false)),
+        vscode.commands.registerCommand('dbunny.resetSampleDatabase', () => showSample(true))
     );
 
     // Edit Connection (Webview)

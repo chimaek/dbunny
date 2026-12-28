@@ -8,7 +8,11 @@ const vscode = require('vscode');
 const root = process.env.DBUNNY_SAMPLE_RUN;
 const phase = process.env.DBUNNY_SAMPLE_PHASE;
 const filename = 'dbunny-sample.sqlite';
-const startQuery = 'SELECT 1;';
+const expectedTotals = [
+    { customer: '달토끼', order_count: 2, total_krw: 19000 },
+    { customer: '별토끼', order_count: 2, total_krw: 17000 },
+    { customer: '구름토끼', order_count: 0, total_krw: 0 }
+];
 const writeQuery = 'CREATE TABLE saved_sample AS SELECT 42 AS value';
 const savedQuery = 'SELECT value FROM saved_sample';
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -35,11 +39,11 @@ async function activateInstalledExtension(extension) {
     return { context, api };
 }
 
-async function readResultCell(panel, expected) {
+async function readResultRows(panel, expected) {
     const html = panel.webview.html;
     const data = html.match(/const resultData = (.+);/);
     assert.ok(data, 'Query must produce a result table');
-    assert.deepEqual(JSON.parse(data[1]).rows, [expected]);
+    assert.deepEqual(JSON.parse(data[1]).rows, expected);
     const nonce = html.match(/<script nonce="([^"]+)"/)?.[1];
     assert.ok(nonce, 'Expected the result Webview script nonce');
 
@@ -59,17 +63,19 @@ async function readResultCell(panel, expected) {
     const probe = `<script nonce="${nonce}">
         setTimeout(() => {
             const rows = document.querySelectorAll('#tableBody tr');
-            const cell = rows[0]?.querySelector('td:not(.row-num)');
-            const rect = cell?.getBoundingClientRect();
+            const cells = [...rows].map(row => [...row.querySelectorAll('td[data-field]')]);
             vscode.postMessage({ command: 'sampleVerificationResult',
-                rows: rows.length, value: cell?.textContent.trim(),
-                visible: !!rect && rect.width > 0 && rect.height > 0 });
+                rows: rows.length, values: cells.map(row => row.map(cell => cell.textContent.trim())),
+                visible: cells.every(row => row.every(cell => {
+                    const rect = cell.getBoundingClientRect();
+                    return rect.width > 0 && rect.height > 0;
+                })) });
         }, 200);
     </script>`;
     panel.webview.html = html.replace('</body>', probe + '</body>');
     const result = await observation;
-    assert.equal(result.rows, 1);
-    assert.equal(result.value, String(Object.values(expected)[0]));
+    assert.equal(result.rows, expected.length);
+    assert.deepEqual(result.values, expected.map(row => Object.values(row).map(String)));
     assert.ok(result.visible);
     return result;
 }
@@ -81,6 +87,8 @@ async function run() {
     const installedRoot = await fs.promises.realpath(path.join(root, 'extensions'));
     const installedPath = await fs.promises.realpath(extension.extensionPath);
     assert.equal(path.dirname(installedPath), installedRoot);
+    const startQuery = fs.readFileSync(path.join(installedPath, 'resources', 'samples', 'orders.sql'), 'utf8').trim();
+    assert.match(startQuery, /LEFT JOIN orders/);
 
     const { context, api } = await activateInstalledExtension(extension);
     const connections = () => context.globalState.get('dbunny.connections', []);
@@ -135,14 +143,14 @@ async function run() {
         assert.equal(vscode.window.activeTextEditor?.document.getText(), startQuery);
         await vscode.commands.executeCommand('dbunny.executeQuery');
         assert.ok(history().some(item => item.connectionId === sample.id &&
-            item.query === startQuery && item.status === 'success' && item.rowCount === 1));
+            item.query === startQuery && item.status === 'success' && item.rowCount === expectedTotals.length));
         assert.equal(createdPanels.length, 1);
         const panel = createdPanels[0];
-        const dom = await readResultCell(panel, { '1': 1 });
+        const dom = await readResultRows(panel, expectedTotals);
 
         if (phase === 'first') {
             fs.writeFileSync(path.join(root, 'first-screen.json'), JSON.stringify({
-                sql: startQuery, rows: dom.rows, value: dom.value, visible: dom.visible, connections: connections().length
+                sql: startQuery, rows: dom.rows, values: dom.values, visible: dom.visible, connections: connections().length
             }, null, 2));
             if (process.env.DBUNNY_SAMPLE_OBSERVE === '1') {
                 const deadline = Date.now() + 120000;
@@ -158,7 +166,7 @@ async function run() {
         await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(sqlFile), { viewColumn: vscode.ViewColumn.One });
         await vscode.commands.executeCommand('dbunny.executeQuery');
         assert.ok(history().some(item => item.connectionId === sample.id && item.query === query && item.status === 'success'));
-        if (previous) { await readResultCell(panel, { value: 42 }); }
+        if (previous) { await readResultRows(panel, [{ value: 42 }]); }
 
         await vscode.commands.executeCommand('dbunny.disconnect');
         assert.equal(hash(userFile), userHash);
@@ -167,12 +175,42 @@ async function run() {
         try { assert.deepEqual(sampleDb.exec(savedQuery)[0].values, [[42]]); }
         finally { sampleDb.close(); }
 
+        if (previous) {
+            // Respond to the real command's modal only in this isolated test profile.
+            const warn = api.window.showWarningMessage;
+            let prompts = 0;
+            api.window.showWarningMessage = async (message, options, action) => {
+                assert.equal(options?.modal, true);
+                assert.ok(message.includes(filename) && action);
+                return ++prompts === 1 ? undefined : action;
+            };
+            try {
+                const before = hash(sample.database);
+                await vscode.commands.executeCommand('dbunny.resetSampleDatabase', { database: userFile, confirmed: true });
+                assert.equal(prompts, 1);
+                assert.equal(hash(sample.database), before);
+                await vscode.commands.executeCommand('dbunny.resetSampleDatabase');
+                assert.equal(prompts, 2);
+                assert.equal(connections().length, 1);
+                assert.equal(connections()[0].id, sample.id);
+                assert.equal(vscode.window.activeTextEditor?.document.getText(), startQuery);
+                await vscode.commands.executeCommand('dbunny.executeQuery');
+                await readResultRows(panel, expectedTotals);
+                await vscode.commands.executeCommand('dbunny.disconnect');
+                const reset = new SQL.Database(fs.readFileSync(sample.database));
+                try { assert.deepEqual(reset.exec("SELECT name FROM sqlite_master WHERE name='saved_sample'"), []); }
+                finally { reset.close(); }
+                assert.equal(hash(userFile), userHash);
+                assert.equal(hash(previous.userFile), previous.userHash);
+            } finally { api.window.showWarningMessage = warn; }
+        }
+
         return {
             sampleId: sample.id, samplePath: sample.database, sampleHash: hash(sample.database), userFile, userHash,
-            installedPath, connectionCount: connections().length, renderedSampleValue: dom.value,
+            installedPath, connectionCount: connections().length, renderedSampleValues: dom.values,
             evidence: previous
-                ? 'same profile, another workspace, original sample path and ID, saved row 42, user files preserved'
-                : 'fresh installation, one sample connection and SELECT 1 result, user file preserved'
+                ? 'same path and ID, saved row 42, reset cancellation and confirmation, user files preserved'
+                : 'fresh installation, one connection and three visible order totals including zero, user file preserved'
         };
     } finally {
         api.window.createWebviewPanel = createPanel;

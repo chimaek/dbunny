@@ -44,7 +44,7 @@ async function main() {
         const manifest = JSON.parse(fs.readFileSync(path.join(extension, 'package.json'), 'utf8'));
         assert.equal(manifest.publisher, 'chimaek');
         assert.equal(manifest.name, 'dbunny');
-        for (const file of ['dist/extension.js', 'src/locales/en.json', 'src/locales/ko.json', 'resources/bunny-icon.png']) {
+        for (const file of ['dist/extension.js', 'src/locales/en.json', 'src/locales/ko.json', 'resources/bunny-icon.png', 'resources/samples/orders.sql']) {
             assert.ok(fs.existsSync(path.join(extension, file)), `Required runtime file: ${file}`);
         }
         // Windows는 로드한 .node 파일을 프로세스 종료까지 잠근다.

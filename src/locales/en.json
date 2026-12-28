@@ -51,6 +51,8 @@
   "messages": {
     "welcome": "DBunny is ready! Hop into your databases!",
     "sampleDatabaseName": "Sample SQLite",
+    "resetSampleDatabase": "Reset Sample",
+    "resetSampleWarning": "Replace DBunny's sample SQLite file with the original orders example? This permanently removes all edits and extra tables in dbunny-sample.sqlite in the extension's storage.",
     "sampleDatabaseFailed": "Could not open the sample SQLite database. Check the DBunny storage location and sample file.",
     "connectionAdded": "Connection '{name}' added successfully",
     "connectionAddFailed": "Failed to add connection: {error}",

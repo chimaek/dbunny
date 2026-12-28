@@ -1,32 +1,33 @@
 {
   "schemaVersion": 2,
-  "currentTask": "D012-1",
+  "currentTask": "D013-1",
   "lastWork": {
-    "id": "R010-2",
+    "id": "D012-2",
+    "units": [
+      "D012-1",
+      "D012-2"
+    ],
     "status": "VERIFYING",
-    "dateKst": "2026-12-26",
-    "baseCommit": "33e839b3c4b019d8e3291b02740d2894765bccc2",
-    "summary": "승인된 3.3.1 보안 패치를 게시하고 공개 버전, 한·영 README와 변경 이력, VSIX 해시, 설치와 3.3.0 수동 업그레이드를 검증했다.",
-    "release": {
-      "version": "3.3.1",
-      "sourceTag": "v3.3.1",
-      "sourceCommit": "68c4c2ee43f88c872e3352f83724d50d544ba3a1",
-      "workflowUrl": "https://github.com/chimaek/dbunny/actions/runs/51872655059",
-      "marketplaceUrl": "https://marketplace.visualstudio.com/items?itemName=chimaek.dbunny",
-      "githubRelease": "https://github.com/chimaek/dbunny/releases/tag/v3.3.1",
-      "publication": "docs/releases/3.3.1.json"
-    },
+    "dateKst": "2026-12-29",
+    "baseCommit": "c1a8e93754bb021711cf0c55cf3a0444b8e5cd0f",
+    "summary": "한글 SQLite 주문 샘플에 고객·상품·주문 데이터를 한 번만 생성한다. 주문이 없는 고객까지 집계하는 첫 JOIN과 샘플 파일 범위를 명시한 초기화 확인을 추가했다.",
     "localChecks": {
-      "tagPackageVersion": "v3.3.1",
-      "marketplaceVsixMatch": true,
-      "verifiedEntries": 1239,
-      "hostTestsPerVersion": 26,
-      "vscodeVersions": [
-        "1.100.0",
-        "stable"
-      ],
-      "stable": "1.151.1",
-      "upgrade": "저장 연결·SecretStorage·북마크·쿼리 이력 유지와 전용 PostgreSQL의 조회 및 읽기 전용 보호를 확인했다."
+      "typesLintBuild": "passed",
+      "unitMocha": 211,
+      "standaloneSuites": 16,
+      "productionAuditFindings": 0,
+      "dockerIntegrationSuites": 22,
+      "packagedHost": {
+        "versions": [
+          "1.100.0",
+          "stable"
+        ],
+        "stableVersionOnWindows": "1.151.1",
+        "testsPerVersion": 34,
+        "postgresQueryLifecyclePerVersion": 3
+      },
+      "installedSample": "Windows VS Code 1.100.0과 1.151.1에 VSIX를 격리 설치했다. 새 프로필과 재시작한 다른 작업 폴더에서 연결 한 개, 저장 값 42, 초기화 취소 시 파일 해시 보존, 확인 시 샘플 복구와 사용자 DB 해시 보존을 검증했다.",
+      "firstQuery": "공개 전 개발 VSIX의 실제 결과 Webview에서 세 행과 아홉 셀의 값 및 표시 상태를 확인했다. Windows 네이티브 캡처는 창 소유자 확인 오류로 미확인이다."
     }
   },
   "progress": {
@@ -627,7 +628,10 @@
       "githubRelease": "https://github.com/chimaek/dbunny/releases/tag/v3.3.1",
       "githubReleasePublishedAtUtc": "2026-12-26T01:02:21Z",
       "publication": "docs/releases/3.3.1.json",
-      "marketplaceVersionLastUpdatedKst": "2026-12-26 10:01:20 KST"
+      "marketplaceVersionLastUpdatedKst": "2026-12-26 10:01:20 KST",
+      "recordCommit": "c1a8e93754bb021711cf0c55cf3a0444b8e5cd0f",
+      "recordCi": "https://github.com/chimaek/dbunny/actions/runs/51874832956",
+      "recordCiAttempt": 3
     },
     "R010": {
       "status": "DONE",
@@ -639,6 +643,42 @@
       "marketplaceUrl": "https://marketplace.visualstudio.com/items?itemName=chimaek.dbunny",
       "ci": "https://github.com/chimaek/dbunny/actions/runs/51872655059",
       "githubRelease": "https://github.com/chimaek/dbunny/releases/tag/v3.3.1"
+    },
+    "D012-1": {
+      "status": "VERIFYING",
+      "localVerification": "PASSED",
+      "evidence": "고객 3명, 상품 3개, 주문 4건을 고정했다. 주문의 두 외래 키는 저장과 재연결 후에도 유효하다. 기존 샘플의 사용자 테이블과 변경한 주문 수량은 재실행 시 유지했다."
+    },
+    "D012-2": {
+      "status": "VERIFYING",
+      "localVerification": "PASSED",
+      "query": "resources/samples/orders.sql",
+      "expectedRows": [
+        {
+          "customer": "달토끼",
+          "order_count": 2,
+          "total_krw": 19000
+        },
+        {
+          "customer": "별토끼",
+          "order_count": 2,
+          "total_krw": 17000
+        },
+        {
+          "customer": "구름토끼",
+          "order_count": 0,
+          "total_krw": 0
+        }
+      ],
+      "reset": "DBunny: Reset Sample SQLite Database에서 모달 확인 후 확장 전용 dbunny-sample.sqlite 전체를 복구한다. 샘플에 추가한 테이블도 이 작업 범위에 든다."
+    },
+    "D012": {
+      "status": "VERIFYING",
+      "children": [
+        "D012-1",
+        "D012-2"
+      ],
+      "acceptance": "설치본의 첫 JOIN과 기대 결과 3행, 재실행과 저장값 유지, 모달 취소와 확인 시 파일 범위를 검증했다."
     }
   },
   "targetMinutes": [

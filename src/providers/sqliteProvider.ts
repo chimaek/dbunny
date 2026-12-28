@@ -1,6 +1,7 @@
 import initSqlJs, { Database as SqlJsDatabase } from 'sql.js';
 import { QueryExecutionOptions } from '../types/database';
 import { limitSelectQuery, limitResult } from '../utils/queryLimits';
+import { enableDemoForeignKeys } from '../utils/demoDatabase';
 import * as fs from 'fs';
 import * as path from 'path';
 import { randomUUID } from 'node:crypto';
@@ -35,6 +36,7 @@ export class SQLiteProvider implements DatabaseConnection {
                 if (fs.existsSync(absolutePath)) {
                     const buffer = fs.readFileSync(absolutePath);
                     this.db = new SQL.Database(buffer);
+                    enableDemoForeignKeys(this.db, absolutePath, buffer);
                 } else {
                     // Create new empty database file
                     const dir = path.dirname(absolutePath);
@@ -69,6 +71,7 @@ export class SQLiteProvider implements DatabaseConnection {
             try {
                 const data = this.db.export();
                 const buffer = Buffer.from(data);
+                enableDemoForeignKeys(this.db, this.dbPath, buffer);
                 // Create a private temporary file without touching any existing file.
                 const handle = fs.openSync(tmpPath, 'wx');
                 ownsTemporaryFile = true;

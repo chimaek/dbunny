@@ -51,6 +51,8 @@
   "messages": {
     "welcome": "DBunny가 준비되었습니다! 데이터베이스로 깡총!",
     "sampleDatabaseName": "샘플 SQLite",
+    "resetSampleDatabase": "샘플 초기화",
+    "resetSampleWarning": "DBunny 전용 저장소의 dbunny-sample.sqlite 파일을 처음 주문 예제로 되돌릴까요? 이 샘플 파일에 저장한 변경 내용과 추가 테이블이 모두 삭제됩니다.",
     "sampleDatabaseFailed": "샘플 SQLite를 열 수 없습니다. DBunny 저장 경로와 샘플 파일을 확인하세요.",
     "connectionAdded": "'{name}' 연결이 추가되었습니다",
     "connectionAddFailed": "연결 추가 실패: {error}",
