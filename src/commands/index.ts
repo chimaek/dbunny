@@ -37,6 +37,12 @@ export function registerCommands(
     savedQueriesProvider: SavedQueriesProvider,
     i18n: I18n
 ): void {
+    context.subscriptions.push(
+        vscode.commands.registerCommand('dbunny.openWalkthrough', () =>
+            vscode.commands.executeCommand('workbench.action.openWalkthrough', `${context.extension.id}#firstQuery`)
+        )
+    );
+
     // Add Connection (Webview)
     context.subscriptions.push(
         vscode.commands.registerCommand('dbunny.addConnection', () => {
@@ -75,6 +81,7 @@ export function registerCommands(
             connectionTreeProvider.refresh();
             const document = await vscode.workspace.openTextDocument({ language: 'sql', content });
             await vscode.window.showTextDocument(document);
+            await vscode.commands.executeCommand('setContext', 'dbunny.walkthrough.sampleOpened', true);
         } catch (error) {
             connectionManager.diagnostics.showFailure(error);
         }

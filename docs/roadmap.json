@@ -1,33 +1,28 @@
 {
   "schemaVersion": 2,
-  "currentTask": "D013-1",
+  "currentTask": "D013-2",
   "lastWork": {
-    "id": "D012-2",
-    "units": [
-      "D012-1",
-      "D012-2"
-    ],
+    "id": "D013-1",
     "status": "VERIFYING",
-    "dateKst": "2026-12-29",
-    "baseCommit": "c1a8e93754bb021711cf0c55cf3a0444b8e5cd0f",
-    "summary": "한글 SQLite 주문 샘플에 고객·상품·주문 데이터를 한 번만 생성한다. 주문이 없는 고객까지 집계하는 첫 JOIN과 샘플 파일 범위를 명시한 초기화 확인을 추가했다.",
+    "dateKst": "2026-12-31",
+    "baseCommit": "016e9d2dfa20c59a626ca929768fcbaa9708ac09",
+    "summary": "명령 팔레트와 빈 연결 보기에서 한·영 3단계 안내를 연다. 샘플에 연결하고 SQL 편집기를 연 뒤에만 첫 단계를 완료한다.",
     "localChecks": {
       "typesLintBuild": "passed",
       "unitMocha": 211,
       "standaloneSuites": 16,
-      "productionAuditFindings": 0,
-      "dockerIntegrationSuites": 22,
+      "ciPolicy": 12,
       "packagedHost": {
         "versions": [
           "1.100.0",
           "stable"
         ],
         "stableVersionOnWindows": "1.151.1",
-        "testsPerVersion": 34,
+        "testsPerVersion": 35,
         "postgresQueryLifecyclePerVersion": 3
       },
-      "installedSample": "Windows VS Code 1.100.0과 1.151.1에 VSIX를 격리 설치했다. 새 프로필과 재시작한 다른 작업 폴더에서 연결 한 개, 저장 값 42, 초기화 취소 시 파일 해시 보존, 확인 시 샘플 복구와 사용자 DB 해시 보존을 검증했다.",
-      "firstQuery": "공개 전 개발 VSIX의 실제 결과 Webview에서 세 행과 아홉 셀의 값 및 표시 상태를 확인했다. Windows 네이티브 캡처는 창 소유자 확인 오류로 미확인이다."
+      "installedSample": "두 버전의 새 프로필에서 onWalkthrough:firstQuery 활성화와 진입 시 연결·SQL 문서·실행 이력·결과 패널이 생성되지 않는 것을 검증했다. 이후 첫 JOIN의 결과 3행 9셀 표시와 재시작 후 저장값 유지를 확인했다.",
+      "walkthrough": "1.85.0 격리 API 예제에서 안내 진입과 세 단계 등록을 확인했다. Windows 창 소유자 확인 오류로 안내 화면 캡처는 미확인이다."
     }
   },
   "progress": {
@@ -645,12 +640,14 @@
       "githubRelease": "https://github.com/chimaek/dbunny/releases/tag/v3.3.1"
     },
     "D012-1": {
-      "status": "VERIFYING",
+      "status": "DONE",
       "localVerification": "PASSED",
-      "evidence": "고객 3명, 상품 3개, 주문 4건을 고정했다. 주문의 두 외래 키는 저장과 재연결 후에도 유효하다. 기존 샘플의 사용자 테이블과 변경한 주문 수량은 재실행 시 유지했다."
+      "evidence": "고객 3명, 상품 3개, 주문 4건을 고정했다. 주문의 두 외래 키는 저장과 재연결 후에도 유효하다. 기존 샘플의 사용자 테이블과 변경한 주문 수량은 재실행 시 유지했다.",
+      "commit": "016e9d2dfa20c59a626ca929768fcbaa9708ac09",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/52387764211"
     },
     "D012-2": {
-      "status": "VERIFYING",
+      "status": "DONE",
       "localVerification": "PASSED",
       "query": "resources/samples/orders.sql",
       "expectedRows": [
@@ -670,15 +667,24 @@
           "total_krw": 0
         }
       ],
-      "reset": "DBunny: Reset Sample SQLite Database에서 모달 확인 후 확장 전용 dbunny-sample.sqlite 전체를 복구한다. 샘플에 추가한 테이블도 이 작업 범위에 든다."
+      "reset": "DBunny: Reset Sample SQLite Database에서 모달 확인 후 확장 전용 dbunny-sample.sqlite 전체를 복구한다. 샘플에 추가한 테이블도 이 작업 범위에 든다.",
+      "commit": "016e9d2dfa20c59a626ca929768fcbaa9708ac09",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/52387764211"
     },
     "D012": {
-      "status": "VERIFYING",
+      "status": "DONE",
       "children": [
         "D012-1",
         "D012-2"
       ],
-      "acceptance": "설치본의 첫 JOIN과 기대 결과 3행, 재실행과 저장값 유지, 모달 취소와 확인 시 파일 범위를 검증했다."
+      "acceptance": "설치본의 첫 JOIN과 기대 결과 3행, 재실행과 저장값 유지, 모달 취소와 확인 시 파일 범위를 검증했다.",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/52387764211"
+    },
+    "D013-1": {
+      "status": "VERIFYING",
+      "localVerification": "PASSED",
+      "command": "dbunny.openWalkthrough",
+      "evidence": "새 프로필에서 안내 진입 이벤트와 첫 JOIN의 실제 결과 표를 확인했다. 안내 화면 배치와 쿼리 성공·실패별 단계 완료 검증은 D013-2에서 진행한다."
     }
   },
   "targetMinutes": [
@@ -1387,7 +1393,9 @@
       "paths": [
         "package.json",
         "src/commands/index.ts",
-        "src/locales/ko.json"
+        "package.nls.json",
+        "package.nls.ko.json",
+        "resources/samples/"
       ],
       "validation": "C/H/P · 신규 프로필에서 실패 경로와 성공 경로를 수행. 실행 오류는 미완료, JOIN 결과 확인 후 해당 단계만 완료된다.",
       "acceptance": "3단계 실제 화면과 최소 1.85 API 호환 확인. 긴 안내 문서/새 Webview는 제외."

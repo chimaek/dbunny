@@ -121,6 +121,20 @@ async function run() {
     };
     const prior = new Set(vscode.workspace.textDocuments);
     try {
+        if (!previous) {
+            const observer = vscode.extensions.getExtension('dbunny-fixture.walkthrough-observer');
+            assert.ok(observer && !observer.isActive);
+            await vscode.commands.executeCommand('dbunny.openWalkthrough');
+            const deadline = Date.now() + 10000;
+            while (!observer.isActive && Date.now() < deadline) {
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            assert.ok(observer.isActive, 'Expected onWalkthrough:firstQuery');
+            assert.equal(connections().length, 0);
+            assert.equal(history().length, 0);
+            assert.equal(createdPanels.length, 0);
+            assert.ok(!vscode.workspace.textDocuments.some(doc => !prior.has(doc) && doc.languageId === 'sql'));
+        }
         await Promise.all([
             vscode.commands.executeCommand('dbunny.openSampleDatabase'),
             vscode.commands.executeCommand('dbunny.openSampleDatabase')

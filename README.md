@@ -148,6 +148,8 @@ A fast and friendly database management extension for VS Code. Connect to 6 diff
 
 ### Quick Start
 
+Run **DBunny: Start SQL Walkthrough** from the Command Palette for a three-step guide to opening the sample, running the JOIN, and checking the results.
+
 **Try the orders example.** Run **DBunny: Open Sample SQLite Database** from the Command Palette and press `Ctrl+Enter` (`Cmd+Enter` on macOS). The [starter query](https://github.com/chimaek/dbunny/blob/main/resources/samples/orders.sql) joins three customers, three products and four orders. It includes customers with zero orders.
 
 | customer | order_count | total_krw |
@@ -356,6 +358,8 @@ VS Code에서 6종의 데이터베이스를 연결하고, 쿼리를 작성하고
 - 모든 실행 경로에 읽기 전용 검사 적용, CTE 쓰기·관리 명령 차단. 권한 통제에는 DB 읽기 전용 계정을 함께 사용
 
 ### 빠른 시작
+
+명령 팔레트에서 **DBunny: 첫 SQL 쿼리 따라 하기**(영문 UI는 **DBunny: Start SQL Walkthrough**)를 선택하면 샘플 열기부터 JOIN 실행, 결과 확인까지 세 단계로 안내합니다.
 
 **주문 예제 실행하기.** 명령 팔레트에서 **DBunny: Open Sample SQLite Database**를 선택하고 `Ctrl+Enter`(macOS는 `Cmd+Enter`)를 누르세요. [첫 쿼리](https://github.com/chimaek/dbunny/blob/main/resources/samples/orders.sql)는 고객 3명, 상품 3개, 주문 4건을 연결해 주문이 없는 고객까지 보여줍니다.
 

@@ -1,0 +1,15 @@
+{
+  "connections.empty": "No database connections yet.\n[Try the SQL walkthrough](command:dbunny.openWalkthrough)\n[Add Connection](command:dbunny.addConnection)",
+  "firstQuery.command": "Start SQL Walkthrough",
+  "firstQuery.title": "Your first query with DBunny",
+  "firstQuery.description": "Open a local SQLite sample, run a JOIN, and check three order totals.",
+  "firstQuery.open.title": "Open the sample database",
+  "firstQuery.open.description": "The sample contains three customers, three products, and four orders. Opening it connects to the sample and puts the JOIN in a SQL editor.\n[Open Sample SQLite Database](command:dbunny.openSampleDatabase)",
+  "firstQuery.open.alt": "The orders table connects customers and products through customer_id and product_id.",
+  "firstQuery.run.title": "Run the JOIN",
+  "firstQuery.run.description": "Click in the SQL editor and clear any selection. Press Ctrl+Enter or Cmd+Enter on macOS to run the full query. You can also use DBunny: Execute Query in the Command Palette.",
+  "firstQuery.run.alt": "Run the entire orders query with Ctrl+Enter on Windows or Linux, or Cmd+Enter on macOS.",
+  "firstQuery.results.title": "Check the three totals",
+  "firstQuery.results.description": "In Query Results, compare the total_krw column with the example. LEFT JOIN keeps 구름토끼 in the list even with zero orders.",
+  "firstQuery.results.alt": "Fresh sample totals in won. 달토끼 has 2 orders totaling 19,000, 별토끼 has 2 totaling 17,000, and 구름토끼 has 0 totaling 0."
+}

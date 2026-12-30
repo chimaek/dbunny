@@ -44,6 +44,26 @@ async function main() {
         const manifest = JSON.parse(fs.readFileSync(path.join(extension, 'package.json'), 'utf8'));
         assert.equal(manifest.publisher, 'chimaek');
         assert.equal(manifest.name, 'dbunny');
+        const guide = manifest.contributes.walkthroughs.find(item => item.id === 'firstQuery');
+        assert.ok(guide, 'Missing first-query walkthrough');
+        const entry = manifest.contributes.commands.find(item => item.command === 'dbunny.openWalkthrough');
+        assert.ok(entry, 'Missing walkthrough command');
+        const welcome = manifest.contributes.viewsWelcome.find(item => item.view === 'dbunny.explorer');
+        const strings = [entry.title, welcome.contents, guide.title, guide.description];
+        for (const step of guide.steps) {
+            strings.push(step.title, step.description, step.media.altText);
+            assert.ok(fs.existsSync(path.join(extension, step.media.image)), step.media.image);
+        }
+        for (const file of ['package.nls.json', 'package.nls.ko.json']) {
+            const translations = JSON.parse(fs.readFileSync(path.join(extension, file), 'utf8'));
+            for (const key of strings) {
+                assert.match(key, /^%[^%]+%$/);
+                assert.ok(translations[key.slice(1, -1)]?.trim(), file + ' ' + key);
+            }
+            assert.ok(translations['connections.empty'].includes('(command:dbunny.openWalkthrough)'));
+            assert.ok(translations['connections.empty'].includes('(command:dbunny.addConnection)'));
+            assert.ok(translations['firstQuery.open.description'].includes('(command:dbunny.openSampleDatabase)'));
+        }
         for (const file of ['dist/extension.js', 'src/locales/en.json', 'src/locales/ko.json', 'resources/bunny-icon.png', 'resources/samples/orders.sql']) {
             assert.ok(fs.existsSync(path.join(extension, file)), `Required runtime file: ${file}`);
         }

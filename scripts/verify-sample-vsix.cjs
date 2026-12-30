@@ -53,6 +53,18 @@ async function verifyInstall(archive, version) {
         activationEvents: ['onStartupFinished']
     }));
     fs.copyFileSync(path.join(__dirname, 'sample-vsix-fixture.cjs'), path.join(harness, 'index.cjs'));
+    // Native walkthrough tabs can retain a generic Welcome title. Observe the selected guide instead.
+    const observer = path.join(root, 'observer');
+    fs.mkdirSync(observer);
+    fs.writeFileSync(path.join(observer, 'package.json'), JSON.stringify({
+        publisher: 'dbunny-fixture',
+        name: 'walkthrough-observer',
+        version: '0.0.0',
+        engines: { vscode: '^1.100.0' },
+        main: './index.cjs',
+        activationEvents: ['onWalkthrough:firstQuery']
+    }));
+    fs.writeFileSync(path.join(observer, 'index.cjs'), 'exports.activate = () => {};');
 
     const executable = await downloadAndUnzipVSCode(version);
     const isolation = ['--user-data-dir=' + profile, '--extensions-dir=' + extensions];
@@ -69,6 +81,7 @@ async function verifyInstall(archive, version) {
         const observe = phase === 'first' && process.env.DBUNNY_SAMPLE_OBSERVE === '1';
         const result = spawnSync(executable, [
             ...isolation, '--extensionDevelopmentPath=' + harness,
+            '--extensionDevelopmentPath=' + observer,
             '--new-window', '--skip-welcome', '--skip-release-notes',
             '--disable-workspace-trust', workspace
         ], {

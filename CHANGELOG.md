@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Start SQL Walkthrough opens a three-step guide from the Command Palette or an empty Connections view. English and Korean instructions cover opening the SQLite sample, running the JOIN, and checking the three totals.
 - Open Sample SQLite Database opens a Korean orders example with three related tables and a JOIN query that includes customers with no orders. Reopening preserves edits. Reset Sample SQLite Database restores the extension-owned file after confirmation.
 
 ## [3.3.1]

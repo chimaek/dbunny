@@ -65,7 +65,7 @@
     "viewsWelcome": [
       {
         "view": "dbunny.explorer",
-        "contents": "No database connections yet.\n[Add Connection](command:dbunny.addConnection)"
+        "contents": "%connections.empty%"
       },
       {
         "view": "dbunny.savedQueries",
@@ -76,7 +76,51 @@
         "contents": "No query history yet.\nExecute a query with Ctrl+Enter (or Cmd+Enter on Mac) to see it here."
       }
     ],
+    "walkthroughs": [
+      {
+        "id": "firstQuery",
+        "title": "%firstQuery.title%",
+        "description": "%firstQuery.description%",
+        "steps": [
+          {
+            "id": "openSample",
+            "title": "%firstQuery.open.title%",
+            "description": "%firstQuery.open.description%",
+            "media": {
+              "image": "resources/samples/tables.png",
+              "altText": "%firstQuery.open.alt%"
+            },
+            "completionEvents": ["onContext:dbunny.walkthrough.sampleOpened"]
+          },
+          {
+            "id": "runQuery",
+            "title": "%firstQuery.run.title%",
+            "description": "%firstQuery.run.description%",
+            "media": {
+              "image": "resources/samples/execute.png",
+              "altText": "%firstQuery.run.alt%"
+            },
+            "completionEvents": ["onContext:dbunny.walkthrough.querySucceeded"]
+          },
+          {
+            "id": "checkResults",
+            "title": "%firstQuery.results.title%",
+            "description": "%firstQuery.results.description%",
+            "media": {
+              "image": "resources/samples/totals.png",
+              "altText": "%firstQuery.results.alt%"
+            },
+            "completionEvents": ["onContext:dbunny.walkthrough.resultsViewed"]
+          }
+        ]
+      }
+    ],
     "commands": [
+      {
+        "command": "dbunny.openWalkthrough",
+        "title": "%firstQuery.command%",
+        "category": "DBunny"
+      },
       {
         "command": "dbunny.addConnection",
         "title": "Add Connection",

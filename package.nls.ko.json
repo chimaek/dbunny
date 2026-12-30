@@ -1,0 +1,15 @@
+{
+  "connections.empty": "아직 저장한 연결이 없습니다.\n[첫 SQL 쿼리 따라 하기](command:dbunny.openWalkthrough)\n[연결 추가](command:dbunny.addConnection)",
+  "firstQuery.command": "첫 SQL 쿼리 따라 하기",
+  "firstQuery.title": "DBunny로 첫 쿼리 실행하기",
+  "firstQuery.description": "샘플 SQLite를 열고 JOIN 쿼리로 고객 세 명의 주문 합계를 확인합니다.",
+  "firstQuery.open.title": "샘플 데이터베이스 열기",
+  "firstQuery.open.description": "고객 3명, 상품 3개, 주문 4건이 들어 있습니다. 샘플에 연결하면 SQL 편집기에 JOIN 예제가 열립니다.\n[샘플 SQLite 열기](command:dbunny.openSampleDatabase)",
+  "firstQuery.open.alt": "주문 테이블은 customer_id와 product_id로 고객 테이블과 상품 테이블을 연결합니다.",
+  "firstQuery.run.title": "JOIN 쿼리 실행하기",
+  "firstQuery.run.description": "SQL 편집기에서 선택 영역을 해제하고 Ctrl+Enter(macOS는 Cmd+Enter)를 눌러 전체 쿼리를 실행하세요. 명령 팔레트의 DBunny: Execute Query로도 실행할 수 있습니다.",
+  "firstQuery.run.alt": "전체 주문 쿼리를 실행하는 단축키는 Windows·Linux에서 Ctrl+Enter, macOS에서 Cmd+Enter입니다.",
+  "firstQuery.results.title": "세 고객의 주문 합계 확인하기",
+  "firstQuery.results.description": "결과 표의 total_krw 열을 예시와 비교해 보세요. LEFT JOIN을 사용해 주문이 없는 구름토끼도 결과에 표시됩니다.",
+  "firstQuery.results.alt": "첫 조회 결과는 달토끼 2건 19,000원, 별토끼 2건 17,000원, 구름토끼 0건 0원입니다."
+}
