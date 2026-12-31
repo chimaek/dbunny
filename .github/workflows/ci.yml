@@ -64,7 +64,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci
+      - run: npm ci --prefer-offline
       - run: npm run compile-tests
       - run: npm run test:unit
       - run: npm audit --omit=dev
@@ -107,8 +107,19 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      # One install per OS, shared by both VS Code versions.
-      - run: npm ci
+      # Reuse native dependencies only on matching runners. Tags always install from scratch.
+      - id: toolchain
+        if: github.ref_type != 'tag'
+        shell: bash
+        run: echo "versions=$ImageOS-$(node -v)-$(npm -v)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: modules
+        if: github.ref_type != 'tag'
+        with:
+          path: node_modules
+          key: compatibility-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.versions }}-${{ hashFiles('package.json', 'package-lock.json', '.npmrc', '.github/workflows/ci.yml') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci --prefer-offline
       - uses: actions/download-artifact@v8
         with:
           name: dbunny-vsix
@@ -134,9 +145,14 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci
-      - run: npm run compile-tests
-      - run: docker compose -p dbunny-ci up -d --wait --wait-timeout 180
+      - name: Prepare databases and compile tests in parallel
+        shell: bash
+        run: |
+          docker compose -p dbunny-ci up -d --wait --wait-timeout 180 &
+          databases=$!
+          npm ci --prefer-offline
+          npm run compile-tests
+          wait "$databases"
       - name: Run all database integration suites
         run: npm run test:integration
       - name: Retain failed integration logs

@@ -3,7 +3,7 @@
   "currentTask": "D013-2",
   "lastWork": {
     "id": "D013-1",
-    "status": "VERIFYING",
+    "status": "DONE",
     "dateKst": "2026-12-31",
     "baseCommit": "016e9d2dfa20c59a626ca929768fcbaa9708ac09",
     "summary": "명령 팔레트와 빈 연결 보기에서 한·영 3단계 안내를 연다. 샘플에 연결하고 SQL 편집기를 연 뒤에만 첫 단계를 완료한다.",
@@ -681,7 +681,9 @@
       "ci": "https://github.com/chimaek/dbunny/actions/runs/52387764211"
     },
     "D013-1": {
-      "status": "VERIFYING",
+      "status": "DONE",
+      "commit": "3463a3a1b2b429fe0563816cf2a9f9f8e2a6e160",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/52859812938",
       "localVerification": "PASSED",
       "command": "dbunny.openWalkthrough",
       "evidence": "새 프로필에서 안내 진입 이벤트와 첫 JOIN의 실제 결과 표를 확인했다. 안내 화면 배치와 쿼리 성공·실패별 단계 완료 검증은 D013-2에서 진행한다."
