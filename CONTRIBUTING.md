@@ -94,6 +94,7 @@ Remove-Item Env:VSCODE_TEST_VERSIONS
 - 문서만 변경: 정책 검사와 결과 확인. 일반 코드: Linux stable. DB 관련 변경: 실제 통합 추가.
 - 의존성·CI·빌드·연결/보안 등 환경 민감 변경과 릴리스: 3개 OS × 최소/stable 전체 호환 검사.
 - Linux에서 만든 동일 VSIX·테스트 harness를 재사용한다. Windows와 macOS는 OS·아키텍처·이미지 종류·Node·npm 버전, 의존성 파일과 CI 설정이 일치할 때만 설치된 모듈을 재사용한다. 태그에서는 매번 새로 설치한다.
+- Windows·macOS의 일반 호환 검사에서는 설치 스크립트를 생략하고 Linux에서 빌드한 VSIX를 검사한다. Linux 빌드·DB 통합·태그 검사는 설치 스크립트를 실행한다. VS Code 두 버전은 병렬로 내려받고 Extension Host는 순서대로 실행한다.
 - DB 준비와 테스트 컴파일은 병렬로 진행한다. 두 작업이 모두 끝나면 데이터를 공유하는 통합 검사를 순서대로 실행한다.
 - 수동 Verify DBunny의 full=false는 Linux+DB, full=true는 전체 범위다. 태그 검사는 항상 전체다.
 - 일반 브랜치 중복 실행은 취소하며 태그는 취소하지 않는다. VSIX 7일, harness 1일, 실패 DB 로그 3일 보관이다.

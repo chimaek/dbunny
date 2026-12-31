@@ -4,7 +4,7 @@ const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 const assert = require('node:assert/strict');
 const yauzl = require('yauzl');
-const { runTests } = require('@vscode/test-electron');
+const { downloadAndUnzipVSCode, runTests } = require('@vscode/test-electron');
 const { getTestVersions } = require('./test-versions.cjs');
 
 async function extract(archive, directory) {
@@ -74,9 +74,11 @@ async function main() {
         });
         if (runtime.error) { throw runtime.error; }
         assert.equal(runtime.status, 0, 'Packaged driver/WASM verification failed');
-        for (const version of versions) {
+        // Downloads use separate version directories. Hosts share a profile and must run in order.
+        const executables = await Promise.all(versions.map(version => downloadAndUnzipVSCode({ version })));
+        for (const [index, version] of versions.entries()) {
             await runTests({
-                version,
+                vscodeExecutablePath: executables[index],
                 extensionDevelopmentPath: extension,
                 extensionTestsPath: path.resolve(__dirname, '../out/test/suite/index.js'),
                 launchArgs: ['--disable-extensions', '--skip-welcome', '--skip-release-notes']

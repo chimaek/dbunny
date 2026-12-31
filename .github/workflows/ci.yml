@@ -107,7 +107,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      # Reuse native dependencies only on matching runners. Tags always install from scratch.
+      # Linux builds the VSIX and JS harness. Only the test runner needs local dependencies.
       - id: toolchain
         if: github.ref_type != 'tag'
         shell: bash
@@ -118,7 +118,10 @@ jobs:
         with:
           path: node_modules
           key: compatibility-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.versions }}-${{ hashFiles('package.json', 'package-lock.json', '.npmrc', '.github/workflows/ci.yml') }}
-      - if: steps.modules.outputs.cache-hit != 'true'
+      - name: Install test dependencies without rebuilding native bindings
+        if: github.ref_type != 'tag' && steps.modules.outputs.cache-hit != 'true'
+        run: npm ci --prefer-offline --ignore-scripts
+      - if: github.ref_type == 'tag'
         run: npm ci --prefer-offline
       - uses: actions/download-artifact@v8
         with:
