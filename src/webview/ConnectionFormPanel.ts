@@ -12,6 +12,7 @@ export class ConnectionFormPanel {
     private readonly _nonce = createNonce();
     public static currentPanel: ConnectionFormPanel | undefined;
     private readonly _panel: vscode.WebviewPanel;
+    private pendingAction?: 'saveOnly' | 'test';
     private readonly _extensionUri: vscode.Uri;
     private _disposables: vscode.Disposable[] = [];
 
@@ -32,7 +33,9 @@ export class ConnectionFormPanel {
 
         this._panel.webview.onDidReceiveMessage(
             async (message) => {
-                if (message.command === 'test' || message.command === 'save') {
+                const action = message.command;
+                if (action === 'test' || action === 'saveOnly') {
+                    if (this.pendingAction) { return; }
                     if (!message.data || typeof message.data !== 'object') { return; }
                     const fields = invalidConnectionFields(message.data);
                     if (fields.length) {
@@ -41,14 +44,19 @@ export class ConnectionFormPanel {
                     }
                     message.data.id = this.isTemplate ? '' : this.existingConfig?.id || '';
                     if (message.data.type === 'sqlite') { delete message.data.ssh; }
+                    this.pendingAction = action;
+                    try {
+                        if (action === 'saveOnly') {
+                            await this._handleSaveOnly(message.data);
+                        } else {
+                            await this._handleTest(message.data);
+                        }
+                    } finally {
+                        this.pendingAction = undefined;
+                    }
+                    return;
                 }
-                switch (message.command) {
-                    case 'save':
-                        await this._handleSave(message.data);
-                        break;
-                    case 'test':
-                        await this._handleTest(message.data);
-                        break;
+                switch (action) {
                     case 'cancel':
                         this._panel.dispose();
                         break;
@@ -103,7 +111,7 @@ export class ConnectionFormPanel {
         );
     }
 
-    private async _handleSave(data: ConnectionConfig): Promise<void> {
+    private async _handleSaveOnly(data: ConnectionConfig): Promise<void> {
         try {
             if (this.existingConfig && !this.isTemplate) {
                 data.group = this.existingConfig.group;
@@ -312,7 +320,7 @@ export class ConnectionFormPanel {
             <div class="actions">
                 <button type="button" id="cancel">${t.cancel}</button>
                 <button type="button" class="secondary" id="testBtn">${t.testConnection}</button>
-                <button type="submit" class="primary" id="saveBtn">${t.saveConnection}</button>
+                <button type="submit" class="primary ts-button" id="saveBtn">${t.saveConnection}</button>
             </div>
         </footer>
     </form>
@@ -423,9 +431,9 @@ export class ConnectionFormPanel {
         function setBusy(action) {
             busy = !!action;
             byId('saveBtn').disabled = busy;
-            byId('saveBtn').textContent = action === 'save' ? '${ko ? '저장 중…' : 'Saving…'}' : ${serializeForWebview(t.saveConnection)};
+            byId('saveBtn').textContent = action === 'saveOnly' ? '${ko ? '저장 중…' : 'Saving…'}' : ${serializeForWebview(t.saveConnection)};
             byId('testBtn').disabled = busy;
-            byId('cancel').disabled = action === 'save';
+            byId('cancel').disabled = action === 'saveOnly';
             byId('testBtn').textContent = action === 'test' ? ${serializeForWebview(t.testing)} : ${serializeForWebview(t.testConnection)};
         }
 
@@ -451,7 +459,7 @@ export class ConnectionFormPanel {
         form.addEventListener('keydown', event => {
             if (event.key === 'Escape' && !event.isComposing && !busy) { byId('cancel').click(); }
         });
-        form.addEventListener('submit', event => { event.preventDefault(); submit('save'); });
+        form.addEventListener('submit', event => { event.preventDefault(); submit('saveOnly'); });
         byId('testBtn').addEventListener('click', () => submit('test'));
         byId('cancel').addEventListener('click', () => vscode.postMessage({ command: 'cancel' }));
         byId('browse').addEventListener('click', () => vscode.postMessage({ command: 'browseFile' }));
@@ -466,8 +474,10 @@ export class ConnectionFormPanel {
                     break;
                 case 'saveFailed':
                 case 'testResult':
-                    if (message.command === 'saveFailed') { setBusy(null); }
-                    else if (changedDuringTest) { return; }
+                    if (message.command === 'saveFailed') {
+                        setBusy(null);
+                        byId('saveBtn').focus();
+                    } else if (changedDuringTest) { return; }
                     testStatus.className = message.success ? 'success' : 'failure';
                     testStatus.textContent = message.message;
                     testStatus.hidden = false;
