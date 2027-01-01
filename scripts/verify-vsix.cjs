@@ -67,6 +67,10 @@ async function main() {
         for (const file of ['dist/extension.js', 'src/locales/en.json', 'src/locales/ko.json', 'resources/bunny-icon.png', 'resources/samples/orders.sql']) {
             assert.ok(fs.existsSync(path.join(extension, file)), `Required runtime file: ${file}`);
         }
+        for (const asset of ['connection.css', 'font.css', 'public-sans.woff2', 'OFL.txt']) {
+            const file = path.join(extension, 'resources', 'workbench', asset);
+            assert.ok(fs.existsSync(file) && fs.statSync(file).size > 0, 'Missing connection form asset: ' + asset);
+        }
         // Windows는 로드한 .node 파일을 프로세스 종료까지 잠근다.
         // 드라이버/WASM을 자식 프로세스에서 검사하고 종료 후 임시 파일을 정리한다.
         const runtime = spawnSync(process.execPath, [path.join(__dirname, 'verify-vsix-runtime.cjs'), extension], {

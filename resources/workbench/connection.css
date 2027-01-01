@@ -1,0 +1,144 @@
+/* The selected database drives both the form and the live target. */
+:root {
+    --line: var(--vscode-panel-border, var(--vscode-widget-border, #80808052));
+    --ink: var(--vscode-editor-foreground, var(--vscode-foreground));
+    --hint: var(--vscode-descriptionForeground);
+    --accent: var(--vscode-focusBorder, #3286cc);
+    --surface: var(--vscode-editor-background);
+    --tint: color-mix(in srgb, var(--vscode-textLink-foreground) 8%, var(--surface));
+    --gap: clamp(16px, 3.6vw, 40px);
+    font: var(--vscode-font-size, 13px)/1.5 var(--vscode-font-family, system-ui);
+    color: var(--ink);
+    background: var(--surface);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body.vscode-dark, body.vscode-high-contrast { color-scheme: dark; }
+body, fieldset, h1, h2, p, legend { margin: 0; padding: 0; }
+main { max-width: 1020px; padding: 0 var(--gap); margin: auto; }
+form { display: flex; flex-direction: column; height: 100dvh; }
+.workspace { overflow: auto; min-height: 0; scrollbar-gutter: stable; scroll-padding: 12px; }
+.workspace > section { padding-inline: 3px; }
+/* Tall tunnel settings and inline errors need the entire editor scroll range. */
+form:has(#sshFields:not([hidden]), .error:not([hidden]), details[open]) { height: auto; min-height: 100dvh; }
+form:has(#sshFields:not([hidden]), .error:not([hidden]), details[open]) .workspace { overflow: visible; }
+header, .actions, .option, .file, .swatches { display: flex; align-items: center; }
+header { padding: clamp(22px, 4vw, 44px) 0 24px; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: clamp(21px, 3.3vw, 29px); line-height: 1.26; display: flex; align-items: center; gap: 10px; }
+h1::before {
+    content: ''; flex: none; width: 1.25em; height: 1.25em;
+    background: var(--vscode-textLink-foreground); mask: url("../bunny.svg") center / contain no-repeat;
+}
+h2 { font-size: 1.12em; font-weight: 600; margin-bottom: 17px; }
+fieldset, section, aside, .field, .row > * { border: 0; min-width: 0; }
+.engines { border-bottom: 1px solid var(--line); }
+.engines legend { color: var(--hint); margin-bottom: 8px; }
+.engine-list { display: flex; gap: 4px; }
+.engine-list label, .swatches label { position: relative; cursor: pointer; }
+.engine-list input, .swatches input { position: absolute; inset: 0; margin: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.engine-list span {
+    display: block; padding: 10px 17px; font-weight: 500;
+    color: var(--hint); border-bottom: 3px solid transparent;
+}
+.engine-list :checked + span { background: var(--tint); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.engine-list label:hover span { background: var(--vscode-list-hoverBackground); color: var(--ink); }
+#type { display: none; }
+.workspace {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 32%);
+    gap: var(--gap); align-items: start; padding: 26px 0 22px;
+}
+aside {
+    position: sticky; top: 0; border-left: 1px solid var(--line);
+    padding-left: clamp(18px, 3vw, 32px);
+}
+.target {
+    display: grid; gap: 5px; padding: 15px 16px; border-radius: 0 4px 4px 0; border-left: 3px solid var(--accent);
+    background: var(--tint); overflow-wrap: anywhere;
+    font: 1em/1.55 var(--vscode-editor-font-family, monospace);
+}
+.target-type { font: 600 1em/1.5 var(--vscode-font-family, system-ui); color: var(--vscode-textLink-foreground); }
+.target strong { font-size: 1.1em; }
+.target span:empty { display: none; }
+#access, details, p { margin-top: 12px; color: var(--hint); overflow-wrap: anywhere; }
+#palette { border-top: 1px solid var(--line); padding-top: 17px; margin-top: 22px; }
+#palette legend { float: left; width: 100%; font-weight: 600; margin-bottom: 8px; }
+.swatches { clear: both; flex-wrap: wrap; gap: 3px; }
+.swatches label { display: grid; place-items: center; width: 26px; height: 30px; }
+.swatches span { display: block; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #80808066; }
+.swatches .none { background: linear-gradient(135deg, transparent 46%, var(--hint) 47% 53%, transparent 54%); }
+.swatches :checked + span { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink); }
+#production { color: var(--vscode-editorWarning-foreground); }
+#labelRow { margin-top: 10px; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 26%; gap: 16px; align-items: start; }
+.row.even { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.field { margin-bottom: 16px; }
+label, #palette legend { font-weight: 500; }
+.field label, #h2Fields > label { display: block; margin-bottom: 6px; }
+small { font-weight: 400; font-size: .93em; color: var(--hint); margin-left: 3px; }
+input, select, button { font: inherit; color: inherit; }
+input:not([type=radio], [type=checkbox]), select {
+    border: 1px solid var(--vscode-input-border, var(--line)); border-radius: 4px; width: 100%;
+    background: var(--vscode-input-background); color: var(--vscode-input-foreground);
+    min-height: 36px; padding: 7px 10px; scroll-margin-block: 30px;
+}
+input::placeholder { color: var(--vscode-input-placeholderForeground); }
+#host, #port, #sshHost, #sshPort, #sqlitePath { font-family: var(--vscode-editor-font-family, monospace); }
+#port, #sshPort { font-variant-numeric: tabular-nums; }
+#h2DbType { margin-bottom: 12px; }
+#h2Fields, #sshFields { padding: 15px 0; }
+summary { color: var(--vscode-textLink-foreground); cursor: pointer; }
+code { display: block; margin-top: 8px; user-select: all; overflow-wrap: anywhere; }
+.option { gap: 9px; cursor: pointer; min-height: 30px; width: fit-content; }
+.option input { color-scheme: inherit; width: 16px; height: 16px; margin: 0; accent-color: var(--vscode-button-background); }
+#tunnel { margin-top: 5px; }
+.file { gap: 8px; align-items: flex-start; }
+.file .field { flex: 1; }
+#browse { margin-top: calc(1.5em + 6px); }
+button {
+    padding: 7px 16px; min-height: 36px; border-radius: 4px; border: 1px solid transparent;
+    font-weight: 500; cursor: pointer; background: transparent; white-space: normal; color: var(--vscode-foreground);
+}
+button:hover { background: var(--vscode-toolbar-hoverBackground); }
+.secondary { border-color: var(--line); }
+.secondary:hover { background: var(--vscode-list-hoverBackground); }
+.primary { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+.primary:hover { background: var(--vscode-button-hoverBackground); }
+button:disabled { opacity: .65; cursor: wait; }
+:is(input, select, button, summary):focus-visible, input[type=radio]:focus-visible + span {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+}
+input[type=radio]:focus-visible { outline: none; }
+input[aria-invalid=true] { border-color: var(--vscode-inputValidation-errorBorder, var(--vscode-errorForeground)); }
+.error { display: block; margin-top: 5px; color: var(--vscode-errorForeground); }
+footer { margin-top: auto; background: var(--surface); padding: 14px 0; border-top: 1px solid var(--line); }
+.actions { gap: 10px; }
+#cancel { margin-right: auto; color: var(--hint); }
+#testMessage { margin-bottom: 12px; overflow-wrap: anywhere; max-height: 22vh; overflow: auto; }
+.success { color: var(--vscode-testing-iconPassed, var(--ink)); }
+.failure { color: var(--vscode-errorForeground); }
+@media (max-width: 765px) {
+    .workspace { grid-template-columns: minmax(0,1fr); padding: 20px 0; gap: 20px; scrollbar-gutter: auto; }
+    aside { position: static; border-left: 0; padding: 18px 3px 0; border-top: 1px solid var(--line); }
+    .engine-list span { padding-inline: 10px; }
+}
+@media (max-width: 605px) {
+    .engine-list { display: none; }
+    #type { display: block; }
+    .engines { padding-bottom: 16px; }
+    header { padding-bottom: 14px; }
+    .actions { gap: 6px; flex-wrap: wrap; }
+    #browse, .actions button, input:not([type=radio], [type=checkbox]), select { min-height: 39px; }
+    button { padding-inline: 10px; }
+    .row, .row.even { gap: 10px; }
+    .row { grid-template-columns: minmax(0,1fr) 30%; }
+}
+@media (max-width: 445px) {
+    .row.even { grid-template-columns: minmax(0,1fr); gap: 0; }
+    .swatches { gap: 4px; }
+    button { padding-inline: 8px; }
+}
+@media (max-height: 540px), (max-width: 355px) {
+    form { height: auto; min-height: 100vh; }
+    .workspace { overflow: visible; }
+    .actions button { flex: 1 1 auto; }
+}

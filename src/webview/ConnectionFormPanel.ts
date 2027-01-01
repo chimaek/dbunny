@@ -1,4 +1,5 @@
-import { createNonce, secureWebviewHtml, webviewArgument, webviewArgumentScript, webviewEventScript } from '../utils/webviewSecurity';
+import { createNonce, secureWebviewHtml, serializeForWebview } from '../utils/webviewSecurity';
+import { invalidConnectionFields } from '../utils/connectionValidation';
 import * as vscode from 'vscode';
 import { ConnectionConfig, CONNECTION_COLOR_PRESETS } from '../types/database';
 import { ConnectionManager } from '../managers/connectionManager';
@@ -31,6 +32,16 @@ export class ConnectionFormPanel {
 
         this._panel.webview.onDidReceiveMessage(
             async (message) => {
+                if (message.command === 'test' || message.command === 'save') {
+                    if (!message.data || typeof message.data !== 'object') { return; }
+                    const fields = invalidConnectionFields(message.data);
+                    if (fields.length) {
+                        await this._panel.webview.postMessage({ command: 'validation', fields });
+                        return;
+                    }
+                    message.data.id = this.isTemplate ? '' : this.existingConfig?.id || '';
+                    if (message.data.type === 'sqlite') { delete message.data.ssh; }
+                }
                 switch (message.command) {
                     case 'save':
                         await this._handleSave(message.data);
@@ -87,22 +98,18 @@ export class ConnectionFormPanel {
             extensionUri,
             connectionManager,
             i18n,
-            isEditMode ? existingConfig : undefined,
+            existingConfig,
             isTemplate
         );
-
-        // 템플릿 프리필 시 WebView에 데이터 전송
-        if (isTemplate && existingConfig) {
-            panel.webview.postMessage({
-                command: 'prefill',
-                data: existingConfig,
-            });
-        }
     }
 
     private async _handleSave(data: ConnectionConfig): Promise<void> {
         try {
-            if (this.existingConfig) {
+            if (this.existingConfig && !this.isTemplate) {
+                data.group = this.existingConfig.group;
+                if (this.existingConfig.type === data.type) {
+                    data.options = this.existingConfig.options;
+                }
                 await this.connectionManager.updateConnection(data);
                 vscode.window.showInformationMessage(
                     this.i18n.t('messages.connectionUpdated', { name: data.name })
@@ -115,9 +122,11 @@ export class ConnectionFormPanel {
                 );
             }
             this._panel.dispose();
-        } catch (error) {
-            const message = error instanceof Error ? error.message : 'Unknown error';
-            vscode.window.showErrorMessage(message);
+        } catch {
+            const message = this.i18n.getCurrentLanguage() === 'ko'
+                ? '연결을 저장하지 못했습니다. 연결 설정을 확인하고 다시 시도하세요.'
+                : 'Could not save the connection. Check the settings and try again.';
+            this._panel.webview.postMessage({ command: 'saveFailed', message });
         }
     }
 
@@ -168,986 +177,311 @@ export class ConnectionFormPanel {
 
     private _getHtmlContent(): string {
         const config = this.existingConfig;
-        const isEdit = !!config;
-        const isKo = this.i18n.getCurrentLanguage() === 'ko';
-
-        // Get translations for webview
+        const editing = !!config && !this.isTemplate;
+        const ko = this.i18n.getCurrentLanguage() === 'ko';
+        const label = (key: string) => this.i18n.t('webview.connectionForm.' + key);
+        const safe = (value?: string) => this._escapeHtml(value ?? '');
+        const assets = this._panel.webview.asWebviewUri(vscode.Uri.joinPath(this._extensionUri, 'resources', 'workbench'));
+        const engines = { mysql: 'MySQL', postgres: 'PostgreSQL', sqlite: 'SQLite', mongodb: 'MongoDB', redis: 'Redis', h2: 'H2' };
+        const type = config?.type || 'mysql';
+        const title = label(editing ? 'editTitle' : 'title');
+        const portError = ko ? '1부터 65535까지 정수로 입력하세요.' : 'Enter a whole number from 1 to 65535.';
+        const optional = label('optional');
+        const input = (id: string, caption: string, value = '', placeholder = '', error = '', kind = 'text') => `
+            <div class="field">
+                <label for="${id}"><span id="${id}Label">${caption}</span>${error ? '' : ` <small>(${optional})</small>`}</label>
+                <input id="${id}" type="${kind}" value="${safe(value)}" placeholder="${safe(placeholder)}"
+                    ${id === 'port' || id === 'sshPort' ? 'inputmode="numeric"' : ''}
+                    ${error ? `required aria-describedby="${id}Error"` : ''}>
+                ${error ? `<span class="error" id="${id}Error" hidden>${error}</span>` : ''}
+            </div>`;
         const t = {
-            title: isEdit ? this.i18n.t('webview.connectionForm.editTitle') : this.i18n.t('webview.connectionForm.title'),
-            subtitle: isEdit ? this.i18n.t('webview.connectionForm.editSubtitle') : this.i18n.t('webview.connectionForm.subtitle'),
-            basicInfo: this.i18n.t('webview.connectionForm.basicInfo'),
-            connectionName: this.i18n.t('webview.connectionForm.connectionName'),
-            connectionNamePlaceholder: this.i18n.t('webview.connectionForm.connectionNamePlaceholder'),
-            connectionDetails: this.i18n.t('webview.connectionForm.connectionDetails'),
-            host: this.i18n.t('webview.connectionForm.host'),
-            port: this.i18n.t('webview.connectionForm.port'),
-            username: this.i18n.t('webview.connectionForm.username'),
-            password: this.i18n.t('webview.connectionForm.password'),
-            database: this.i18n.t('webview.connectionForm.database'),
-            optional: this.i18n.t('webview.connectionForm.optional'),
-            required: this.i18n.t('webview.connectionForm.required'),
-            sshTunnel: this.i18n.t('webview.connectionForm.sshTunnel'),
-            sshDesc: this.i18n.t('webview.connectionForm.sshDesc'),
-            sshConfig: this.i18n.t('webview.connectionForm.sshConfig'),
-            sshHost: this.i18n.t('webview.connectionForm.sshHost'),
-            sshPort: this.i18n.t('webview.connectionForm.sshPort'),
-            sshUsername: this.i18n.t('webview.connectionForm.sshUsername'),
-            sshPassword: this.i18n.t('webview.connectionForm.sshPassword'),
-            testConnection: this.i18n.t('webview.connectionForm.testConnection'),
-            saveConnection: isEdit ? this.i18n.t('webview.connectionForm.updateConnection') : this.i18n.t('webview.connectionForm.saveConnection'),
-            testing: this.i18n.t('webview.connectionForm.testing'),
             cancel: this.i18n.t('webview.common.cancel'),
-            filePath: this.i18n.t('webview.connectionForm.database')
+            testConnection: label('testConnection'),
+            saveConnection: label(editing ? 'updateConnection' : 'saveConnection'),
+            testing: label('testing')
         };
-
+        const presets = CONNECTION_COLOR_PRESETS;
+        const none = ko ? '색상 없음' : 'No color';
+        const fields = Object.entries(engines);
         return `<!DOCTYPE html>
-<html lang="${this.i18n.getCurrentLanguage()}">
+<html lang="${ko ? 'ko' : 'en'}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${t.title}</title>
-    <style>
-        :root {
-            --vscode-font: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
-            --mysql-color: #00758F;
-            --postgres-color: #336791;
-            --sqlite-color: #003B57;
-            --mongodb-color: #47A248;
-            --redis-color: #DC382D;
-            --h2-color: #0074BD;
-            --border-radius: 0.5rem;
-            --transition: all 0.2s ease;
-        }
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-        html {
-            font-size: var(--vscode-font-size, 13px);
-        }
-        body {
-            font-family: var(--vscode-font);
-            padding: 0;
-            color: var(--vscode-foreground);
-            background: var(--vscode-editor-background);
-            line-height: 1.5;
-        }
-        .container {
-            max-width: 50rem;
-            margin: 0 auto;
-            padding: 2.5rem;
-        }
-        .header {
-            display: flex;
-            align-items: center;
-            gap: 0.9rem;
-            margin-bottom: 2.5rem;
-            padding-bottom: 1.5rem;
-            border-bottom: 1px solid var(--vscode-panel-border);
-        }
-        .header-icon {
-            font-size: 2.5rem;
-        }
-        .header h1 {
-            font-size: 1.8rem;
-            font-weight: 600;
-            color: var(--vscode-foreground);
-        }
-        .header p {
-            font-size: 1rem;
-            color: var(--vscode-descriptionForeground);
-            margin-top: 0.25rem;
-        }
-
-        /* Database Type Selector */
-        .db-type-selector {
-            display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 0.9rem;
-            margin-bottom: 2rem;
-        }
-        .db-type-card {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 1.25rem 0.5rem;
-            border: 2px solid var(--vscode-input-border);
-            border-radius: var(--border-radius);
-            cursor: pointer;
-            transition: var(--transition);
-            background: var(--vscode-input-background);
-        }
-        .db-type-card:hover {
-            border-color: var(--vscode-focusBorder);
-            transform: translateY(-0.125rem);
-        }
-        .db-type-card.selected {
-            border-color: var(--db-color, var(--vscode-focusBorder));
-            background: color-mix(in srgb, var(--db-color, var(--vscode-focusBorder)) 10%, transparent);
-        }
-        .db-type-card .icon {
-            width: 3rem;
-            height: 3rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 0.5rem;
-            font-size: 2rem;
-            border-radius: 0.5rem;
-        }
-        .db-type-card .name {
-            font-size: 0.9rem;
-            font-weight: 500;
-            color: var(--vscode-foreground);
-        }
-        .db-type-card[data-type="mysql"] { --db-color: var(--mysql-color); }
-        .db-type-card[data-type="postgres"] { --db-color: var(--postgres-color); }
-        .db-type-card[data-type="sqlite"] { --db-color: var(--sqlite-color); }
-        .db-type-card[data-type="mongodb"] { --db-color: var(--mongodb-color); }
-        .db-type-card[data-type="redis"] { --db-color: var(--redis-color); }
-        .db-type-card[data-type="h2"] { --db-color: var(--h2-color); }
-
-        /* Form Styles */
-        .form-section {
-            background: var(--vscode-input-background);
-            border: 1px solid var(--vscode-panel-border);
-            border-radius: var(--border-radius);
-            padding: 1.5rem;
-            margin-bottom: 1.5rem;
-        }
-        .form-section-title {
-            font-size: 1rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.03rem;
-            color: var(--vscode-descriptionForeground);
-            margin-bottom: 1.25rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-        .form-section-title::before {
-            content: '';
-            width: 0.25rem;
-            height: 1.25rem;
-            background: var(--db-color, var(--vscode-focusBorder));
-            border-radius: 0.125rem;
-        }
-        .form-group {
-            margin-bottom: 1.25rem;
-        }
-        .form-group:last-child {
-            margin-bottom: 0;
-        }
-        label {
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-            margin-bottom: 0.5rem;
-            font-size: 1rem;
-            font-weight: 500;
-            color: var(--vscode-foreground);
-        }
-        label .required {
-            color: var(--vscode-errorForeground);
-        }
-        label .hint {
-            font-size: 0.85rem;
-            color: var(--vscode-descriptionForeground);
-            font-weight: 400;
-        }
-        input, select {
-            width: 100%;
-            padding: 0.75rem 1rem;
-            border: 1px solid var(--vscode-input-border);
-            background: var(--vscode-editor-background);
-            color: var(--vscode-input-foreground);
-            border-radius: 0.4rem;
-            font-size: 1.1rem;
-            transition: var(--transition);
-        }
-        input:focus, select:focus {
-            outline: none;
-            border-color: var(--db-color, var(--vscode-focusBorder));
-            box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--db-color, var(--vscode-focusBorder)) 20%, transparent);
-        }
-        input::placeholder {
-            color: var(--vscode-input-placeholderForeground);
-        }
-        .row {
-            display: grid;
-            grid-template-columns: 1fr auto;
-            gap: 0.9rem;
-        }
-        .row.equal {
-            grid-template-columns: 1fr 1fr;
-        }
-        .port-input {
-            width: 7.5rem;
-        }
-
-        /* SSH Section */
-        .ssh-toggle {
-            display: flex;
-            align-items: center;
-            gap: 0.9rem;
-            padding: 1rem 1.25rem;
-            background: var(--vscode-editor-background);
-            border: 1px solid var(--vscode-panel-border);
-            border-radius: var(--border-radius);
-            cursor: pointer;
-            transition: var(--transition);
-            margin-bottom: 1.5rem;
-        }
-        .ssh-toggle:hover {
-            border-color: var(--vscode-focusBorder);
-        }
-        .ssh-toggle.active {
-            border-color: var(--vscode-focusBorder);
-            background: color-mix(in srgb, var(--vscode-focusBorder) 5%, var(--vscode-editor-background));
-        }
-        .ssh-toggle input {
-            width: 1.4rem;
-            height: 1.4rem;
-            cursor: pointer;
-        }
-        .ssh-toggle-content {
-            flex: 1;
-        }
-        .ssh-toggle-title {
-            font-size: 1.1rem;
-            font-weight: 500;
-        }
-        .ssh-toggle-desc {
-            font-size: 0.9rem;
-            color: var(--vscode-descriptionForeground);
-        }
-        .ssh-fields {
-            display: none;
-            animation: slideDown 0.3s ease;
-        }
-        .ssh-fields.visible {
-            display: block;
-        }
-        @keyframes slideDown {
-            from {
-                opacity: 0;
-                transform: translateY(-0.75rem);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* Buttons */
-        .buttons {
-            display: flex;
-            gap: 0.9rem;
-            margin-top: 2rem;
-            padding-top: 1.5rem;
-            border-top: 1px solid var(--vscode-panel-border);
-        }
-        button {
-            padding: 0.75rem 1.5rem;
-            border: none;
-            border-radius: 0.4rem;
-            cursor: pointer;
-            font-size: 1.1rem;
-            font-weight: 500;
-            transition: var(--transition);
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-        .btn-primary {
-            background: var(--db-color, var(--vscode-button-background));
-            color: white;
-            flex: 1;
-            justify-content: center;
-        }
-        .btn-primary:hover {
-            filter: brightness(1.1);
-            transform: translateY(-0.0625rem);
-        }
-        .btn-primary:active {
-            transform: translateY(0);
-        }
-        .btn-secondary {
-            background: var(--vscode-button-secondaryBackground);
-            color: var(--vscode-button-secondaryForeground);
-        }
-        .btn-secondary:hover {
-            background: var(--vscode-button-secondaryHoverBackground);
-        }
-        .btn-test {
-            margin-left: auto;
-            background: transparent;
-            border: 1px solid var(--vscode-input-border);
-            color: var(--vscode-foreground);
-        }
-        .btn-test:hover {
-            border-color: var(--db-color, var(--vscode-focusBorder));
-            color: var(--db-color, var(--vscode-focusBorder));
-        }
-
-        /* Color Picker */
-        .color-picker-section {
-            margin: 1.25rem 0;
-        }
-        .color-picker-title {
-            font-size: 0.95rem;
-            font-weight: 500;
-            margin-bottom: 0.75rem;
-            color: var(--vscode-foreground);
-        }
-        .color-presets {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            align-items: center;
-        }
-        .color-swatch {
-            width: 2rem;
-            height: 2rem;
-            border-radius: 50%;
-            border: 2px solid transparent;
-            cursor: pointer;
-            transition: var(--transition);
-            position: relative;
-        }
-        .color-swatch:hover {
-            transform: scale(1.15);
-            box-shadow: 0 0 0 2px var(--vscode-focusBorder);
-        }
-        .color-swatch.selected {
-            border-color: var(--vscode-foreground);
-            box-shadow: 0 0 0 2px var(--vscode-focusBorder);
-        }
-        .color-swatch.selected::after {
-            content: '✓';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            color: white;
-            font-size: 0.8rem;
-            font-weight: bold;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
-        }
-        .color-swatch.none {
-            background: var(--vscode-input-background);
-            border: 2px dashed var(--vscode-input-border);
-        }
-        .color-swatch.none.selected::after {
-            content: '✕';
-            color: var(--vscode-descriptionForeground);
-            text-shadow: none;
-        }
-        .color-label-input {
-            margin-top: 0.75rem;
-            display: none;
-        }
-        .color-label-input.visible {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-        .color-label-input input {
-            flex: 1;
-            padding: 0.5rem 0.75rem;
-            background: var(--vscode-input-background);
-            color: var(--vscode-input-foreground);
-            border: 1px solid var(--vscode-input-border);
-            border-radius: 0.3rem;
-            font-size: 0.9rem;
-        }
-        .color-label-input input:focus {
-            outline: none;
-            border-color: var(--vscode-focusBorder);
-        }
-        .color-preview {
-            width: 1rem;
-            height: 1rem;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
-        .production-warning-preview {
-            font-size: 0.8rem;
-            color: var(--vscode-editorWarning-foreground, #cca700);
-            margin-top: 0.5rem;
-            display: none;
-        }
-        .production-warning-preview.visible {
-            display: block;
-        }
-
-        /* Messages */
-        .message {
-            padding: 0.9rem 1.25rem;
-            border-radius: 0.4rem;
-            margin-top: 1.25rem;
-            display: none;
-            align-items: center;
-            gap: 0.75rem;
-            font-size: 1rem;
-            animation: fadeIn 0.3s ease;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-0.3rem); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .message.success {
-            display: flex;
-            background: color-mix(in srgb, #28a745 15%, var(--vscode-editor-background));
-            border: 1px solid #28a745;
-            color: #28a745;
-        }
-        .message.error {
-            display: flex;
-            background: color-mix(in srgb, #dc3545 15%, var(--vscode-editor-background));
-            border: 1px solid #dc3545;
-            color: #dc3545;
-        }
-        .message .icon {
-            font-size: 1.4rem;
-        }
-
-        /* Spinner */
-        .spinner {
-            display: inline-block;
-            width: 1.25rem;
-            height: 1.25rem;
-            border: 0.125rem solid transparent;
-            border-top-color: currentColor;
-            border-radius: 50%;
-            animation: spin 0.8s linear infinite;
-        }
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        /* File Input Row */
-        .file-input-row {
-            display: flex;
-            gap: 0.5rem;
-        }
-        .file-input-row input {
-            flex: 1;
-        }
-        .btn-browse {
-            padding: 0.75rem 1rem;
-            border: 1px solid var(--vscode-input-border);
-            background: var(--vscode-button-secondaryBackground);
-            color: var(--vscode-button-secondaryForeground);
-            border-radius: 0.4rem;
-            cursor: pointer;
-            font-size: 1rem;
-            white-space: nowrap;
-            transition: var(--transition);
-        }
-        .btn-browse:hover {
-            background: var(--vscode-button-secondaryHoverBackground);
-            border-color: var(--db-color, var(--vscode-focusBorder));
-        }
-
-        /* Hidden */
-        .hidden {
-            display: none !important;
-        }
-
-        /* Responsive */
-        @media (max-width: 45rem) {
-            .db-type-selector {
-                grid-template-columns: repeat(3, 1fr);
-            }
-            .row {
-                grid-template-columns: 1fr;
-            }
-            .port-input {
-                width: 100%;
-            }
-        }
-    </style>
+    <title>${title}</title>
+    <link rel="stylesheet" href="${assets}/font.css">
+    <link rel="stylesheet" href="${assets}/connection.css">
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <span class="header-icon">🐰</span>
-            <div>
-                <h1>${t.title}</h1>
-                <p>${t.subtitle}</p>
+<main>
+    <form id="connectionForm" novalidate autocomplete="off">
+        <header>
+            <h1 class="ts-title">${title}</h1>
+            <label class="option"><input type="checkbox" id="readOnly" ${config?.readOnly ? 'checked' : ''}>
+                ${ko ? '읽기 전용' : 'Read-only'}</label>
+        </header>
+        <fieldset class="engines">
+            <legend>${ko ? '데이터베이스 종류' : 'Database type'}</legend>
+            <div class="engine-list">
+            ${fields.map(([key, label]) => `<label>
+                <input type="radio" name="engine" value="${key}" ${type === key ? 'checked' : ''}>
+                <span>${label}</span>
+            </label>`).join('')}
             </div>
-        </div>
-
-        <form id="connectionForm">
-            <!-- Database Type Selector -->
-            <div class="db-type-selector">
-                <div class="db-type-card ${config?.type === 'mysql' || !config ? 'selected' : ''}" data-type="mysql" data-dbunny-click="selectDbType('mysql')">
-                    <div class="icon">🐬</div>
-                    <span class="name">MySQL</span>
-                </div>
-                <div class="db-type-card ${config?.type === 'postgres' ? 'selected' : ''}" data-type="postgres" data-dbunny-click="selectDbType('postgres')">
-                    <div class="icon">🐘</div>
-                    <span class="name">PostgreSQL</span>
-                </div>
-                <div class="db-type-card ${config?.type === 'sqlite' ? 'selected' : ''}" data-type="sqlite" data-dbunny-click="selectDbType('sqlite')">
-                    <div class="icon">🪶</div>
-                    <span class="name">SQLite</span>
-                </div>
-                <div class="db-type-card ${config?.type === 'mongodb' ? 'selected' : ''}" data-type="mongodb" data-dbunny-click="selectDbType('mongodb')">
-                    <div class="icon">🍃</div>
-                    <span class="name">MongoDB</span>
-                </div>
-                <div class="db-type-card ${config?.type === 'redis' ? 'selected' : ''}" data-type="redis" data-dbunny-click="selectDbType('redis')">
-                    <div class="icon">⚡</div>
-                    <span class="name">Redis</span>
-                </div>
-                <div class="db-type-card ${config?.type === 'h2' ? 'selected' : ''}" data-type="h2" data-dbunny-click="selectDbType('h2')">
-                    <div class="icon">🗄️</div>
-                    <span class="name">H2</span>
-                </div>
-            </div>
-            <input type="hidden" id="type" name="type" value="${this._escapeHtml(config?.type || 'mysql')}">
-
-            <!-- Basic Info -->
-            <div class="form-section">
-                <div class="form-section-title">${t.basicInfo}</div>
-                <div class="form-group">
-                    <label for="name">
-                        ${t.connectionName}
-                        <span class="required">*</span>
-                    </label>
-                    <input type="text" id="name" name="name" required value="${this._escapeHtml(config?.name || '')}" placeholder="${t.connectionNamePlaceholder}">
-                </div>
-            </div>
-
-            <!-- Connection Details -->
-            <div class="form-section" id="connectionFields">
-                <div class="form-section-title">${t.connectionDetails}</div>
-                <div class="row">
-                    <div class="form-group">
-                        <label for="host">
-                            ${t.host}
-                            <span class="required">*</span>
-                        </label>
-                        <input type="text" id="host" name="host" value="${this._escapeHtml(config?.host || 'localhost')}" placeholder="localhost">
+            <select id="type" aria-label="${ko ? '데이터베이스 종류' : 'Database type'}">
+                ${fields.map(([key, label]) => `<option value="${key}" ${type === key ? 'selected' : ''}>${label}</option>`).join('')}
+            </select>
+        </fieldset>
+        <div class="workspace">
+            <section>
+                <h2>${label('connectionDetails')}</h2>
+                ${input('name', label('connectionName'), config?.name, label('connectionNamePlaceholder'), ko ? '연결 이름을 입력하세요.' : 'Enter a connection name.')}
+                <fieldset id="connectionFields">
+                    <div class="row">
+                        ${input('host', label('host'), config?.host ?? 'localhost', 'localhost', ko ? '호스트 주소를 입력하세요.' : 'Enter a host.')}
+                        ${input('port', label('port'), config?.port?.toString(), '', portError)}
                     </div>
-                    <div class="form-group">
-                        <label for="port">
-                            ${t.port}
-                            <span class="required">*</span>
-                        </label>
-                        <input type="number" id="port" name="port" class="port-input" value="${config?.port || 3306}" placeholder="3306">
+                    ${input('database', label('database'), config?.type === 'sqlite' ? '' : config?.database, 'mydb')}
+                    <div class="row even">
+                        ${input('username', label('username'), config?.username, '')}
+                        ${input('password', label('password'), '', editing ? (ko ? '비워 두면 기존 값 유지' : 'Leave blank to keep') : '', '', 'password')}
                     </div>
-                </div>
-
-                <div class="row equal">
-                    <div class="form-group">
-                        <label for="username">
-                            ${t.username}
-                            <span class="hint">(${t.optional})</span>
-                        </label>
-                        <input type="text" id="username" name="username" value="${this._escapeHtml(config?.username || '')}" placeholder="root">
+                </fieldset>
+                <fieldset id="sqliteFields" hidden>
+                    <div class="file">
+                        ${input('sqlitePath', ko ? 'SQLite 파일 경로' : 'SQLite file path', config?.type === 'sqlite' ? config.database : '', '/path/to/database.db',
+                            ko ? 'SQLite 파일을 선택하거나 경로를 입력하세요.' : 'Choose a SQLite file or enter a path.')}
+                        <button class="secondary" type="button" id="browse">${ko ? '찾아보기' : 'Browse'}</button>
                     </div>
-                    <div class="form-group">
-                        <label for="password">
-                            ${t.password}
-                            <span class="hint">(${t.optional})</span>
-                        </label>
-                        <input type="password" id="password" name="password" placeholder="••••••••">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="database">
-                        ${t.database}
-                        <span class="hint">(${t.optional})</span>
-                    </label>
-                    <input type="text" id="database" name="database" value="${this._escapeHtml(config?.database || '')}" placeholder="mydb">
-                </div>
-            </div>
-
-            <!-- SQLite Fields -->
-            <div class="form-section hidden" id="sqliteFields">
-                <div class="form-section-title">${t.filePath}</div>
-                <div class="form-group">
-                    <label for="sqlitePath">
-                        ${t.filePath}
-                        <span class="required">*</span>
-                    </label>
-                    <div class="file-input-row">
-                        <input type="text" id="sqlitePath" name="sqlitePath" value="${this._escapeHtml(config?.database || '')}" placeholder="/path/to/database.db">
-                        <button type="button" class="btn-browse" data-dbunny-click="browseFile()">📂 Browse</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- H2 Options -->
-            <div class="form-section hidden" id="h2Fields">
-                <div class="form-section-title">H2 Options</div>
-                <div class="form-group">
-                    <label for="h2DbType">Database Mode</label>
-                    <select id="h2DbType" name="h2DbType" data-dbunny-change="toggleH2DbPath()">
-                        <option value="mem" ${config?.h2Mode?.dbType === 'mem' || !config?.h2Mode ? 'selected' : ''}>In-Memory (Volatile)</option>
-                        <option value="file" ${config?.h2Mode?.dbType === 'file' ? 'selected' : ''}>Embedded (File)</option>
+                </fieldset>
+                <fieldset id="h2Fields" hidden>
+                    <label for="h2DbType">${ko ? 'H2 저장 방식' : 'H2 storage'}</label>
+                    <select id="h2DbType">
+                        <option value="mem">${ko ? '메모리' : 'In memory'}</option>
+                        <option value="file" ${config?.h2Mode?.dbType === 'file' ? 'selected' : ''}>${ko ? '파일' : 'File'}</option>
                     </select>
+                    ${input('h2DbPath', ko ? '데이터베이스 이름' : 'Database name', config?.h2Mode?.dbPath, 'testdb')}
+                    <details>
+                        <summary>${ko ? 'H2 서버 시작 방법' : 'Start the H2 server'}</summary>
+                        <p>${ko ? 'H2 콘솔과 별도로 터미널에서 PostgreSQL 프로토콜을 켜세요.' : 'Start the PostgreSQL server in a terminal. H2 Console alone does not enable it.'}
+                        <a href="https://h2database.com/html/download.html">${ko ? 'H2 다운로드' : 'Download H2'}</a></p>
+                        <code>java -cp h2*.jar org.h2.tools.Server -tcp -pg -pgPort 5435 -ifNotExists</code>
+                    </details>
+                </fieldset>
+                <div id="tunnel">
+                    <label class="option"><input type="checkbox" id="useSSH" ${config?.ssh ? 'checked' : ''}>${label('sshTunnel')}</label>
+                    <fieldset id="sshFields" hidden>
+                        <div class="row">
+                            ${input('sshHost', label('sshHost'), config?.ssh?.host, 'bastion.example.com', ko ? 'SSH 호스트를 입력하세요.' : 'Enter an SSH host.')}
+                            ${input('sshPort', label('sshPort'), String(config?.ssh?.port ?? 22), '22', portError)}
+                        </div>
+                        <div class="row even">
+                            ${input('sshUsername', label('sshUsername'), config?.ssh?.username, 'ubuntu', ko ? 'SSH 사용자명을 입력하세요.' : 'Enter an SSH username.')}
+                            ${input('sshPassword', label('sshPassword'), '', editing ? (ko ? '비워 두면 기존 값 유지' : 'Leave blank to keep') : '', '', 'password')}
+                        </div>
+                    </fieldset>
                 </div>
-                <div class="form-group" id="h2DbPathGroup">
-                    <label for="h2DbPath">
-                        <span id="h2DbPathLabel">Database Name</span>
-                        <span class="hint">(${t.optional})</span>
-                    </label>
-                    <input type="text" id="h2DbPath" name="h2DbPath" value="${this._escapeHtml(config?.h2Mode?.dbPath || '')}" placeholder="testdb">
+            </section>
+            <aside>
+                <h2>${ko ? '연결 대상' : 'Connection target'}</h2>
+                <div class="target">
+                    <span class="target-type" id="engineName"></span>
+                    <strong id="destination" dir="auto"></strong>
+                    <span id="targetDatabase"></span>
+                    <span id="targetSSH" hidden></span>
                 </div>
-                <div class="form-group">
-                    <div style="font-size: 0.85rem; color: var(--vscode-descriptionForeground); padding: 0.75rem; background: var(--vscode-editor-background); border-radius: 0.4rem; line-height: 1.6;">
-                        <strong style="color: var(--vscode-errorForeground);">⚠️ Important:</strong> H2 must be started via <strong>command line</strong>, not GUI.<br><br>
-                        <strong>Step 1.</strong> Download H2: <a href="https://h2database.com/html/download.html" style="color: var(--vscode-textLink-foreground);">h2database.com</a><br>
-                        <strong>Step 2.</strong> Run in terminal:<br>
-                        <code style="font-family: monospace; background: var(--vscode-textCodeBlock-background); padding: 0.5rem; display: block; margin: 0.5rem 0; border-radius: 0.25rem; font-size: 0.75rem;">java -cp h2*.jar org.h2.tools.Server -tcp -tcpAllowOthers -pg -pgAllowOthers -pgPort 5435 -ifNotExists</code>
-                        <strong>Step 3.</strong> Connect with: Host=localhost, Port=5435, User=sa<br><br>
-                        <span style="color: var(--vscode-descriptionForeground);">❌ H2 Console (GUI/Browser) does not enable PostgreSQL protocol</span>
+                <p id="access"></p>
+                <fieldset id="palette">
+                    <legend>${ko ? '연결 색상' : 'Connection color'}</legend>
+                    <div class="swatches">
+                        <label title="${none}"><input type="radio" name="color" value="" aria-label="${none}" ${!config?.color ? 'checked' : ''}><span class="none"></span></label>
+                        ${presets.map(c => `<label title="${ko ? c.label : c.labelEn}">
+                            <input type="radio" name="color" value="${c.id}" aria-label="${ko ? c.label : c.labelEn}" ${config?.color?.id === c.id ? 'checked' : ''}>
+                            <span style="background:${c.hex}"></span></label>`).join('')}
                     </div>
-                </div>
-            </div>
-
-            <!-- Read-Only Mode -->
-            <label class="ssh-toggle ${config?.readOnly ? 'active' : ''}" id="readOnlyToggle">
-                <input type="checkbox" id="readOnly" name="readOnly" ${config?.readOnly ? 'checked' : ''}>
-                <div class="ssh-toggle-content">
-                    <div class="ssh-toggle-title">🔒 ${this.i18n.getCurrentLanguage() === 'ko' ? '읽기 전용 모드' : 'Read-Only Mode'}</div>
-                    <div class="ssh-toggle-desc">${this.i18n.getCurrentLanguage() === 'ko' ? 'INSERT, UPDATE, DELETE, DROP 등 쓰기 쿼리를 차단합니다' : 'Block INSERT, UPDATE, DELETE, DROP and other write queries'}</div>
-                </div>
-            </label>
-
-            <!-- Color Coding -->
-            <div class="color-picker-section">
-                <div class="color-picker-title">🎨 ${isKo ? '연결 컬러' : 'Connection Color'}</div>
-                <div class="color-presets">
-                    <div class="color-swatch none ${!config?.color ? 'selected' : ''}" data-color-id="" data-color-hex="" title="${isKo ? '색상 없음' : 'No color'}" data-dbunny-click="selectColor('', '')"></div>
-                    ${CONNECTION_COLOR_PRESETS.map(c => `<div class="color-swatch ${config?.color?.id === c.id ? 'selected' : ''}" style="background:${c.hex}" data-color-id="${c.id}" data-color-hex="${c.hex}" title="${isKo ? c.label : c.labelEn}" data-dbunny-click="selectColor(${webviewArgument(c.id)}, ${webviewArgument(c.hex)})"></div>`).join('\n                    ')}
-                </div>
-                <div class="color-label-input ${config?.color ? 'visible' : ''}" id="colorLabelRow">
-                    <div class="color-preview" id="colorPreview" style="background:${config?.color?.hex || 'transparent'}"></div>
-                    <input type="text" id="colorLabel" placeholder="${isKo ? '라벨 (예: 운영, 개발)' : 'Label (e.g., Production, Dev)'}" value="${this._escapeHtml(config?.color?.label || '')}">
-                </div>
-                <div class="production-warning-preview ${config?.color?.id === 'red' ? 'visible' : ''}" id="prodWarningPreview">
-                    ⚠️ ${isKo ? '빨간색 연결은 운영 환경 경고 배너가 표시됩니다' : 'Red connections will show a production warning banner'}
-                </div>
-            </div>
-
-            <!-- SSH Tunnel -->
-            <label class="ssh-toggle ${config?.ssh ? 'active' : ''}" id="sshToggle">
-                <input type="checkbox" id="useSSH" name="useSSH" ${config?.ssh ? 'checked' : ''}>
-                <div class="ssh-toggle-content">
-                    <div class="ssh-toggle-title">🔐 ${t.sshTunnel}</div>
-                    <div class="ssh-toggle-desc">${t.sshDesc}</div>
-                </div>
-            </label>
-
-            <div class="form-section ssh-fields ${config?.ssh ? 'visible' : ''}" id="sshFields">
-                <div class="form-section-title">${t.sshConfig}</div>
-                <div class="row">
-                    <div class="form-group">
-                        <label for="sshHost">${t.sshHost}</label>
-                        <input type="text" id="sshHost" name="sshHost" value="${this._escapeHtml(config?.ssh?.host || '')}" placeholder="bastion.example.com">
+                    <div id="labelRow" hidden>
+                        ${input('colorLabel', ko ? '환경 이름' : 'Environment label', config?.color?.label)}
                     </div>
-                    <div class="form-group">
-                        <label for="sshPort">${t.sshPort}</label>
-                        <input type="number" id="sshPort" name="sshPort" class="port-input" value="${config?.ssh?.port || 22}" placeholder="22">
-                    </div>
-                </div>
-                <div class="row equal">
-                    <div class="form-group">
-                        <label for="sshUsername">${t.sshUsername}</label>
-                        <input type="text" id="sshUsername" name="sshUsername" value="${this._escapeHtml(config?.ssh?.username || '')}" placeholder="ubuntu">
-                    </div>
-                    <div class="form-group">
-                        <label for="sshPassword">${t.sshPassword}</label>
-                        <input type="password" id="sshPassword" name="sshPassword" placeholder="••••••••">
-                    </div>
-                </div>
+                    <p id="production" hidden>${ko ? '운영 연결입니다. 쿼리 실행 시 경고가 표시됩니다.' : 'Production connection. A warning appears in the SQL editor.'}</p>
+                </fieldset>
+            </aside>
+        </div>
+        <footer>
+            <div id="testMessage" role="status" aria-live="polite" hidden></div>
+            <div class="actions">
+                <button type="button" id="cancel">${t.cancel}</button>
+                <button type="button" class="secondary" id="testBtn">${t.testConnection}</button>
+                <button type="submit" class="primary" id="saveBtn">${t.saveConnection}</button>
             </div>
-
-            <div id="testMessage" class="message">
-                <span class="icon"></span>
-                <span class="text"></span>
-            </div>
-
-            <div class="buttons">
-                <button type="button" class="btn-secondary" data-dbunny-click="cancel()">${t.cancel}</button>
-                <button type="button" class="btn-test" id="testBtn" data-dbunny-click="testConnection()">
-                    <span class="btn-icon">🔌</span>
-                    ${t.testConnection}
-                </button>
-                <button type="submit" class="btn-primary" id="saveBtn">
-                    <span class="btn-icon">${isEdit ? '💾' : '➕'}</span>
-                    ${t.saveConnection}
-                </button>
-            </div>
-        </form>
-    </div>
-
-    <script nonce="${this._nonce}">
-${webviewArgumentScript()}
+        </footer>
+    </form>
+</main>
+<script nonce="${this._nonce}">
         const vscode = acquireVsCodeApi();
-        const form = document.getElementById('connectionForm');
-        const typeInput = document.getElementById('type');
-        const connectionFields = document.getElementById('connectionFields');
-        const sqliteFields = document.getElementById('sqliteFields');
-        const h2Fields = document.getElementById('h2Fields');
-        const useSSHCheckbox = document.getElementById('useSSH');
-        const sshToggle = document.getElementById('sshToggle');
-        const sshFields = document.getElementById('sshFields');
-        const testMessage = document.getElementById('testMessage');
-        const testBtn = document.getElementById('testBtn');
+        const byId = id => document.getElementById(id);
+        const value = id => byId(id).value;
+        const form = byId('connectionForm');
+        const engines = ${serializeForWebview(engines)};
+        const colors = ${serializeForWebview(presets)};
+        const invalidFields = ${invalidConnectionFields.toString()};
+        const defaultPorts = { mysql: 3306, postgres: 5432, sqlite: 0, mongodb: 27017, redis: 6379, h2: 5435 };
+        const ports = { ...defaultPorts };
+        const users = { h2: 'sa' };
+        let type = value('type');
+        let validated = false;
+        let busy = false;
+        let changedDuringTest = false;
+        const portNumber = id => /^[0-9]+$/.test(value(id)) ? Number(value(id)) : 0;
+        const testStatus = byId('testMessage');
 
-        const readOnlyCheckbox = document.getElementById('readOnly');
-        const readOnlyToggleEl = document.getElementById('readOnlyToggle');
-
-        readOnlyCheckbox.addEventListener('change', function() {
-            if (this.checked) {
-                readOnlyToggleEl.classList.add('active');
-            } else {
-                readOnlyToggleEl.classList.remove('active');
-            }
-        });
-
-        const defaultPorts = {
-            mysql: 3306,
-            postgres: 5432,
-            sqlite: 0,
-            mongodb: 27017,
-            redis: 6379,
-            h2: 5435
-        };
-
-        const dbColors = {
-            mysql: '#00758F',
-            postgres: '#336791',
-            sqlite: '#003B57',
-            mongodb: '#47A248',
-            redis: '#DC382D',
-            h2: '#0074BD'
-        };
-
-        function selectDbType(type, useDefaultPort = true) {
-            // Update hidden input
-            typeInput.value = type;
-
-            // Update card selection
-            document.querySelectorAll('.db-type-card').forEach(card => {
-                card.classList.remove('selected');
-            });
-            document.querySelector('[data-type="' + type + '"]').classList.add('selected');
-
-            if (useDefaultPort) {
-                document.getElementById('port').value = defaultPorts[type];
-            }
-
-            // Show/hide fields based on type
-            if (type === 'sqlite') {
-                connectionFields.classList.add('hidden');
-                sqliteFields.classList.remove('hidden');
-                h2Fields.classList.add('hidden');
-                sshToggle.classList.add('hidden');
-                sshFields.classList.remove('visible');
-            } else if (type === 'h2') {
-                connectionFields.classList.remove('hidden');
-                sqliteFields.classList.add('hidden');
-                h2Fields.classList.remove('hidden');
-                sshToggle.classList.remove('hidden');
-                // Set default username for H2
-                const usernameField = document.getElementById('username');
-                if (!usernameField.value) {
-                    usernameField.value = 'sa';
-                }
-            } else {
-                connectionFields.classList.remove('hidden');
-                sqliteFields.classList.add('hidden');
-                h2Fields.classList.add('hidden');
-                sshToggle.classList.remove('hidden');
-            }
-
-            // Update CSS variable for theming
-            document.documentElement.style.setProperty('--db-color', dbColors[type]);
-        }
-
-        function toggleH2DbPath() {
-            const dbType = document.getElementById('h2DbType').value;
-            const label = document.getElementById('h2DbPathLabel');
-            const input = document.getElementById('h2DbPath');
-
-            if (dbType === 'mem') {
-                label.textContent = 'Database Name';
-                input.placeholder = 'testdb';
-            } else {
-                label.textContent = 'Database File Path';
-                input.placeholder = './data/mydb';
-            }
-        }
-
-        // SSH Toggle
-        useSSHCheckbox.addEventListener('change', function() {
-            if (this.checked) {
-                sshToggle.classList.add('active');
-                sshFields.classList.add('visible');
-            } else {
-                sshToggle.classList.remove('active');
-                sshFields.classList.remove('visible');
-            }
-        });
-
-        // Form submit
-        form.addEventListener('submit', function(e) {
-            e.preventDefault();
-            const data = getFormData();
-            vscode.postMessage({ command: 'save', data });
-        });
-
-        function getFormData() {
-            const type = typeInput.value;
+        function readConnection() {
+            const local = type === 'sqlite';
             const data = {
-                id: '${this._escapeHtml(config?.id || '')}',
-                name: document.getElementById('name').value,
-                type: type,
-                host: type === 'sqlite' ? 'localhost' : document.getElementById('host').value,
-                port: parseInt(document.getElementById('port').value) || defaultPorts[type],
-                username: document.getElementById('username').value,
-                password: document.getElementById('password').value,
-                database: type === 'sqlite'
-                    ? document.getElementById('sqlitePath').value
-                    : document.getElementById('database').value,
-                readOnly: readOnlyCheckbox.checked
+                type, name: value('name').trim(), readOnly: byId('readOnly').checked,
+                host: local ? 'localhost' : value('host').trim(),
+                port: local ? 0 : portNumber('port'),
+                username: local ? '' : value('username'),
+                password: local ? '' : value('password'),
+                database: value(local ? 'sqlitePath' : 'database').trim()
             };
-
-            // Color coding
-            const selectedSwatch = document.querySelector('.color-swatch.selected');
-            if (selectedSwatch) {
-                const colorId = selectedSwatch.getAttribute('data-color-id');
-                const colorHex = selectedSwatch.getAttribute('data-color-hex');
-                if (colorId && colorHex) {
-                    data.color = {
-                        id: colorId,
-                        hex: colorHex,
-                        label: document.getElementById('colorLabel').value || undefined
-                    };
-                }
-            }
-
-            if (useSSHCheckbox.checked) {
+            if (!local && byId('useSSH').checked) {
                 data.ssh = {
-                    host: document.getElementById('sshHost').value,
-                    port: parseInt(document.getElementById('sshPort').value) || 22,
-                    username: document.getElementById('sshUsername').value,
-                    password: document.getElementById('sshPassword').value
+                    host: value('sshHost').trim(), port: portNumber('sshPort'),
+                    username: value('sshUsername').trim(), password: value('sshPassword')
                 };
             }
-
-            // Add H2 mode options
             if (type === 'h2') {
-                data.h2Mode = {
-                    protocol: 'tcp',
-                    dbType: document.getElementById('h2DbType').value,
-                    dbPath: document.getElementById('h2DbPath').value
-                };
+                data.h2Mode = { protocol: '${config?.h2Mode?.protocol === 'ssl' ? 'ssl' : 'tcp'}', dbType: value('h2DbType'), dbPath: value('h2DbPath').trim() };
             }
-
+            const color = colors.find(c => c.id === form.elements.color.value);
+            if (color) {
+                data.color = { id: color.id, hex: color.hex, label: value('colorLabel').trim() || undefined };
+            }
             return data;
         }
 
-        function testConnection() {
-            const data = getFormData();
-            vscode.postMessage({ command: 'test', data });
-        }
-
-        function cancel() {
-            vscode.postMessage({ command: 'cancel' });
-        }
-
-        function browseFile() {
-            vscode.postMessage({ command: 'browseFile' });
-        }
-
-        // Color picker
-        function selectColor(id, hex) {
-            document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
-            const target = id
-                ? document.querySelector('.color-swatch[data-color-id="' + id + '"]')
-                : document.querySelector('.color-swatch.none');
-            if (target) target.classList.add('selected');
-
-            const labelRow = document.getElementById('colorLabelRow');
-            const preview = document.getElementById('colorPreview');
-            const prodWarning = document.getElementById('prodWarningPreview');
-            if (id && hex) {
-                labelRow.classList.add('visible');
-                preview.style.background = hex;
-            } else {
-                labelRow.classList.remove('visible');
-                document.getElementById('colorLabel').value = '';
+        function markErrors(fields, focus) {
+            for (const hint of form.querySelectorAll('.error')) {
+                const id = hint.id.slice(0, -5);
+                const invalid = fields.includes(id);
+                hint.hidden = !invalid;
+                byId(id).setAttribute('aria-invalid', String(invalid));
             }
-            prodWarning.classList.toggle('visible', id === 'red');
+            if (focus && fields.length) {
+                byId(fields[0]).focus();
+            }
         }
 
-        window.addEventListener('message', event => {
-            const message = event.data;
+        function refresh() {
+            const data = readConnection();
+            const local = data.type === 'sqlite';
+            byId('connectionFields').hidden = local;
+            byId('sqliteFields').hidden = !local;
+            byId('h2Fields').hidden = data.type !== 'h2';
+            byId('tunnel').hidden = local;
+            byId('sshFields').hidden = !data.ssh;
+            const file = value('h2DbType') === 'file';
+            byId('h2DbPathLabel').textContent = file ? '${ko ? '파일 경로' : 'File path'}' : '${ko ? '데이터베이스 이름' : 'Database name'}';
+            byId('h2DbPath').placeholder = file ? './data/mydb' : 'testdb';
+            byId('engineName').textContent = engines[type];
+            byId('destination').textContent = local ? data.database || '${ko ? '파일을 선택하세요' : 'Choose a file'}'
+                : (data.host || '…') + ':' + (value('port') || '…');
+            byId('targetDatabase').textContent = local ? '' : data.h2Mode?.dbPath || data.database || '';
+            byId('targetSSH').hidden = !data.ssh;
+            byId('targetSSH').textContent = data.ssh ? 'SSH · ' + (data.ssh.host || '…') + ':' + (value('sshPort') || '…') : '';
+            byId('access').textContent = data.readOnly
+                ? '${ko ? '읽기 전용 · 쓰기 쿼리를 차단합니다.' : 'Read-only · Write queries are blocked.'}'
+                : '${ko ? '서버 권한에 따라 쓰기 쿼리도 실행할 수 있습니다.' : 'Write queries depend on database permissions.'}';
+            byId('labelRow').hidden = !data.color;
+            byId('production').hidden = data.color?.id !== 'red';
+            if (validated) { markErrors(invalidFields(data), false); }
+        }
+
+        function chooseEngine(next) {
+            if (!Object.hasOwn(engines, next)) { return; }
+            if (type !== next) {
+                ports[type] = value('port');
+                users[type] = value('username');
+                type = next;
+                byId('port').value = ports[type];
+                byId('username').value = users[type] ?? '';
+                validated = false;
+                markErrors([], false);
+            }
+            byId('type').value = type;
+            form.elements.engine.value = type;
+            byId('port').placeholder = defaultPorts[type];
+        }
+
+        function changed() {
+            testStatus.hidden = true;
+            changedDuringTest = true;
+            refresh();
+        }
+
+        function setBusy(action) {
+            busy = !!action;
+            byId('saveBtn').disabled = busy;
+            byId('saveBtn').textContent = action === 'save' ? '${ko ? '저장 중…' : 'Saving…'}' : ${serializeForWebview(t.saveConnection)};
+            byId('testBtn').disabled = busy;
+            byId('cancel').disabled = action === 'save';
+            byId('testBtn').textContent = action === 'test' ? ${serializeForWebview(t.testing)} : ${serializeForWebview(t.testConnection)};
+        }
+
+        function submit(command) {
+            if (busy) { return; }
+            const data = readConnection();
+            const fields = invalidFields(data);
+            validated = true;
+            testStatus.hidden = true;
+            markErrors(fields, true);
+            if (fields.length) { return; }
+            changedDuringTest = false;
+            setBusy(command);
+            vscode.postMessage({ command, data });
+        }
+
+        form.addEventListener('input', event => {
+            if (event.target.name === 'engine' || event.target.id === 'type') {
+                chooseEngine(event.target.value);
+            }
+            changed();
+        });
+        form.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !event.isComposing && !busy) { byId('cancel').click(); }
+        });
+        form.addEventListener('submit', event => { event.preventDefault(); submit('save'); });
+        byId('testBtn').addEventListener('click', () => submit('test'));
+        byId('cancel').addEventListener('click', () => vscode.postMessage({ command: 'cancel' }));
+        byId('browse').addEventListener('click', () => vscode.postMessage({ command: 'browseFile' }));
+        window.addEventListener('message', ({ data: message }) => {
             switch (message.command) {
-                case 'testing':
-                    if (message.status) {
-                        testBtn.innerHTML = '<span class="spinner"></span>${t.testing}';
-                        testBtn.disabled = true;
-                    } else {
-                        testBtn.innerHTML = '<span class="btn-icon">🔌</span>${t.testConnection}';
-                        testBtn.disabled = false;
-                    }
+                case 'validation':
+                    setBusy(null);
+                    markErrors(message.fields, true);
                     break;
+                case 'testing':
+                    setBusy(message.status ? 'test' : null);
+                    break;
+                case 'saveFailed':
                 case 'testResult':
-                    testMessage.className = 'message ' + (message.success ? 'success' : 'error');
-                    testMessage.querySelector('.icon').textContent = message.success ? '✅' : '❌';
-                    testMessage.querySelector('.text').textContent = message.message;
+                    if (message.command === 'saveFailed') { setBusy(null); }
+                    else if (changedDuringTest) { return; }
+                    testStatus.className = message.success ? 'success' : 'failure';
+                    testStatus.textContent = message.message;
+                    testStatus.hidden = false;
                     break;
                 case 'fileSelected':
-                    document.getElementById('sqlitePath').value = message.path;
+                    byId('sqlitePath').value = message.path;
+                    changed();
+                    byId('sqlitePath').focus();
                     break;
-                case 'prefill': {
-                    // 템플릿에서 폼 프리필
-                    const d = message.data;
-                    if (d.type) { selectDbType(d.type); }
-                    if (d.name) { document.getElementById('name').value = d.name; }
-                    if (d.host) { document.getElementById('host').value = d.host; }
-                    if (d.port) { document.getElementById('port').value = String(d.port); }
-                    if (d.username) { document.getElementById('username').value = d.username; }
-                    if (d.database) {
-                        if (d.type === 'sqlite') {
-                            document.getElementById('sqlitePath').value = d.database;
-                        } else {
-                            document.getElementById('database').value = d.database;
-                        }
-                    }
-                    if (d.readOnly) { readOnlyCheckbox.checked = true; }
-                    if (d.ssh) {
-                        useSSHCheckbox.checked = true;
-                        sshFields.style.display = 'block';
-                        sshToggle.classList.add('active');
-                        if (d.ssh.host) { document.getElementById('sshHost').value = d.ssh.host; }
-                        if (d.ssh.port) { document.getElementById('sshPort').value = String(d.ssh.port); }
-                        if (d.ssh.username) { document.getElementById('sshUsername').value = d.ssh.username; }
-                    }
-                    if (d.h2Mode) {
-                        document.getElementById('h2DbType').value = d.h2Mode.dbType || 'mem';
-                        if (d.h2Mode.dbPath) { document.getElementById('h2DbPath').value = d.h2Mode.dbPath; }
-                    }
-                    break;
-                }
             }
         });
-
-        // Initialize with current type
-        selectDbType('${this._escapeHtml(config?.type || 'mysql')}', ${!config?.port});
-    ${webviewEventScript(["selectDbType","browseFile","toggleH2DbPath","selectColor","cancel","testConnection"],[])}
+        if (${config?.port == null} && type !== 'sqlite') { byId('port').value = defaultPorts[type]; }
+        chooseEngine(type);
+        refresh();
 </script>
 </body>
 </html>`;

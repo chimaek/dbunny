@@ -1,5 +1,5 @@
-.vscode/**
-.vscode-test/**
+# Local tools and editor settings
+.*/**
 src/**
 !src/locales/**
 test/**
@@ -7,9 +7,6 @@ out/**
 coverage/**
 test-results/**
 *.log
-.github/**
-.claude/**
-.cursor/**
 
 # Config files
 .gitignore

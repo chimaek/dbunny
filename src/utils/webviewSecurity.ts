@@ -1,4 +1,5 @@
 /// <reference lib="dom" />
+import { workbenchStyle } from './webviewTheme';
 import { randomBytes } from 'crypto';
 import type { Webview } from 'vscode';
 
@@ -20,7 +21,7 @@ export function webviewArgumentScript(): string {
 /** 스크립트는 소스 템플릿에서 부여한 nonce만 허용한다. 입력 HTML에 nonce를 자동 부여하지 않는다. */
 export function secureWebviewHtml(html: string, webview: Webview, nonce: string): string {
     const policy = `default-src 'none'; script-src 'nonce-${nonce}'; style-src ${webview.cspSource} 'unsafe-inline'; img-src ${webview.cspSource} data:; font-src ${webview.cspSource}; form-action 'none'; base-uri 'none';`;
-    const meta = `<meta http-equiv="Content-Security-Policy" content="${policy}">`;
+    const meta = `<meta http-equiv="Content-Security-Policy" content="${policy}"><style>${workbenchStyle}</style>`;
     return /<head>/i.test(html) ? html.replace(/<head>/i, `<head>${meta}`) : `<!DOCTYPE html><html><head>${meta}</head><body>${html}</body></html>`;
 }
 

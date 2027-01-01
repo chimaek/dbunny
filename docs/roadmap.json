@@ -1,15 +1,19 @@
 {
   "schemaVersion": 2,
-  "currentTask": "D014-1",
+  "currentTask": "D015-1",
   "lastWork": {
-    "id": "D013-2",
+    "id": "D014-2",
+    "units": [
+      "D014-1",
+      "D014-2"
+    ],
     "status": "VERIFYING",
     "dateKst": "2027-01-01",
-    "baseCommit": "a6954610332463e28a99b1ffb0f00d4c4ea82405",
-    "summary": "샘플 연결과 전체 JOIN이 일치하고 실행이 성공해야 두 번째 단계를 완료한다. 같은 결과 표의 행이 실제로 보이면 마지막 단계를 완료하고 지연된 이전 표의 메시지는 무시한다.",
+    "baseCommit": "927c59d4dab83bf70701a56aaea6b0800ddecfa9",
+    "summary": "DB와 SSH 대상에 맞춰 연결 테스트·저장 전에 같은 규칙을 적용한다. 연결 대상을 실시간으로 보여 주고 잘못된 입력에 안내와 포커스를 제공한다. SQL 실행 도구와 검색·내보내기·결과 표를 분할 편집기 폭에 맞게 정리했다.",
     "localChecks": {
       "typesLintBuild": "passed",
-      "unitMocha": 211,
+      "unitMocha": 214,
       "standaloneSuites": 16,
       "ciPolicy": 12,
       "dockerIntegrationSuites": 22,
@@ -19,11 +23,11 @@
           "stable"
         ],
         "stableVersionOnWindows": "1.151.1",
-        "testsPerVersion": 35,
+        "testsPerVersion": 36,
         "postgresQueryLifecyclePerVersion": 3
       },
-      "installedSample": "두 버전에서 신규 설치와 재실행, SQL 편집기와 CodeLens 실행, 실제 표 3행 9셀을 확인했다. 샘플 테이블 누락으로 실행에 실패하거나 다른 SELECT가 성공해도 안내는 첫 단계에 머물렀다.",
-      "walkthrough": "VS Code 1.151.1의 새 프로필에서 실제 안내 진입과 실패 후 1단계, 결과 표시 후 3단계의 완료 기록을 확인했다. 1.85.0 격리 API 예제에서 안내 진입과 세 context 이벤트를 검증했다. 창 소유자 확인 오류로 네이티브 화면 배치 캡처는 미확인이다."
+      "connectionForm": "1.100.0과 stable에서 연결 테스트와 저장 시 첫 오류로 포커스 이동, 0·65536·숫자가 아닌 포트 차단, DB 전환 후 입력 유지와 SQLite의 SSH 필드 제외를 확인했다. 격리한 설치본으로 SQLite 파일 연결 테스트 후 저장된 이름과 경로를 확인했다.",
+      "ui": "DB 연결·SQL 편집·결과 표의 한·영 Webview를 320~1440px에서 렌더링했다. 다크·라이트, 키보드 DB 전환, 오류 수정, 전체 열 검색과 필터 해제, 좁은 표에서 가로 이동 및 마지막 열 정렬을 확인했다."
     }
   },
   "progress": {
@@ -690,17 +694,39 @@
       "evidence": "새 프로필에서 안내 진입 이벤트와 첫 JOIN의 실제 결과 표를 확인했다. 안내 화면 배치와 쿼리 성공·실패별 단계 완료 검증은 D013-2에서 진행한다."
     },
     "D013-2": {
-      "status": "VERIFYING",
+      "status": "DONE",
       "localVerification": "PASSED",
-      "evidence": "격리 VSIX에서 오류·무관한 성공·샘플 JOIN 성공을 차례로 실행하고 완료 이벤트와 실제 표를 검사했다. 다시 열어 CodeLens 경로도 확인했다."
+      "evidence": "격리 VSIX에서 오류·무관한 성공·샘플 JOIN 성공을 차례로 실행하고 완료 이벤트와 실제 표를 검사했다. 다시 열어 CodeLens 경로도 확인했다.",
+      "commit": "927c59d4dab83bf70701a56aaea6b0800ddecfa9",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/53065512422"
     },
     "D013": {
-      "status": "VERIFYING",
+      "status": "DONE",
       "children": [
         "D013-1",
         "D013-2"
       ],
-      "acceptance": "안내 진입과 VS Code에 저장된 단계별 완료 상태, 실제 JOIN 셀 표시 및 1.85 안내 API 예제를 확인했다. Windows 창 캡처 오류로 안내 화면 배치 육안 확인은 남아 있다."
+      "acceptance": "안내 진입과 VS Code에 저장된 단계별 완료 상태, 실제 JOIN 셀 표시 및 1.85 안내 API 예제를 확인했다. Windows 창 캡처 오류로 안내 화면 배치 육안 확인은 남아 있다.",
+      "commit": "927c59d4dab83bf70701a56aaea6b0800ddecfa9",
+      "ci": "https://github.com/chimaek/dbunny/actions/runs/53065512422"
+    },
+    "D014-1": {
+      "status": "VERIFYING",
+      "localVerification": "PASSED",
+      "evidence": "이름과 SQLite 파일 경로, 서버 호스트·포트, 활성 SSH 터널의 호스트·포트·사용자명을 폼과 Host에서 검사한다. SQLite에서는 숨은 서버·터널을 검사 대상에서 제외한다."
+    },
+    "D014-2": {
+      "status": "VERIFYING",
+      "localVerification": "PASSED",
+      "evidence": "실제 Webview에서 테스트와 저장 시 인라인 오류·첫 필드 포커스·DB 전환 후 수정값 유지와 저장 요청을 검증했다."
+    },
+    "D014": {
+      "status": "VERIFYING",
+      "children": [
+        "D014-1",
+        "D014-2"
+      ],
+      "acceptance": "6종 DB의 연결 입력과 조건별 필수값을 검사했다. SQLite에서 숨겨진 서버 입력이 저장을 막지 않고 새 VSIX에서 연결 테스트와 저장을 확인했다."
     }
   },
   "targetMinutes": [

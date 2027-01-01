@@ -224,6 +224,7 @@ export class QueryResultPanel {
     }
 
     private _getHtmlContent(query: string, result: QueryResult): string {
+        const ko = this.i18n.getCurrentLanguage() === 'ko';
         const queryId = this._generateQueryId(query);
         const savedSettings = this._columnSettings.get(queryId);
 
@@ -236,15 +237,15 @@ export class QueryResultPanel {
         }));
 
         return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${ko ? 'ko' : 'en'}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Query Results</title>
     <style>
         :root {
-            --accent-color: #007ACC;
-            --success-color: #28a745;
+            --accent-color: var(--vscode-focusBorder);
+            --success-color: var(--vscode-testing-iconPassed, var(--vscode-foreground));
             --warning-color: #ffc107;
             --error-color: #dc3545;
         }
@@ -260,95 +261,45 @@ export class QueryResultPanel {
             line-height: 1.4;
         }
 
-        /* Header */
+        /* Query summary and export tools share one row when the editor is wide enough. */
         .header {
-            padding: 1rem 1.5rem;
-            background: linear-gradient(to bottom, var(--vscode-sideBar-background), var(--vscode-editor-background));
-            border-bottom: 1px solid var(--vscode-panel-border);
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 8px 16px;
+            padding: 14px clamp(12px, 2vw, 24px);
+            background: var(--vscode-editor-background);
+            border-bottom: 1px solid var(--dbunny-divider);
             position: sticky;
             top: 0;
             z-index: 100;
         }
-        .header-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 0.75rem;
-        }
-        .title {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            font-size: 1.25rem;
-            font-weight: 600;
-        }
-        .title-icon {
-            font-size: 1.5rem;
-        }
-
-        /* Stats */
-        .stats {
-            display: flex;
-            gap: 1rem;
-            flex-wrap: wrap;
-            margin-bottom: 0.75rem;
-        }
-        .stat-item {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.4rem 0.75rem;
-            background: var(--vscode-input-background);
-            border-radius: 0.4rem;
-            border: 1px solid var(--vscode-panel-border);
-        }
-        .stat-icon {
-            font-size: 1rem;
-        }
-        .stat-label {
-            font-size: 0.75rem;
-            color: var(--vscode-descriptionForeground);
-            text-transform: uppercase;
-            letter-spacing: 0.02rem;
-        }
-        .stat-value {
-            font-size: 1rem;
-            font-weight: 600;
-            color: var(--vscode-foreground);
-        }
-        .stat-item.success .stat-value { color: var(--success-color); }
-
-        /* Actions */
-        .actions {
-            display: flex;
-            gap: 0.5rem;
-        }
+        .header-top { display: contents; }
+        .title { font-size: 1.3rem; font-weight: 600; margin: 0; }
+        .stats, .stat-item, .actions { display: flex; align-items: center; }
+        .stats { flex-wrap: wrap; gap: 3px 16px; font-variant-numeric: tabular-nums; }
+        .stat-item { gap: 5px; }
+        .stat-label { color: var(--dbunny-muted); }
+        .stat-value { font-weight: 600; }
+        .actions { gap: 5px; grid-column: 2; grid-row: 1 / span 2; flex-wrap: wrap; }
         .btn {
-            padding: 0.4rem 0.75rem;
-            border: 1px solid var(--vscode-button-border, var(--vscode-panel-border));
-            background: var(--vscode-button-secondaryBackground);
-            color: var(--vscode-button-secondaryForeground);
-            border-radius: 0.4rem;
-            cursor: pointer;
-            font-size: 0.85rem;
-            font-weight: 500;
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-            transition: all 0.15s ease;
+            min-height: 32px; padding: 5px 10px; font: inherit; font-weight: 500;
+            background: transparent; color: var(--vscode-foreground);
+            border: 1px solid var(--dbunny-divider); border-radius: 4px; cursor: pointer;
         }
-        .btn:hover {
-            background: var(--vscode-button-secondaryHoverBackground);
-            transform: translateY(-1px);
+        .btn:hover { background: var(--vscode-toolbar-hoverBackground); }
+        .filter-bar { grid-column: 1 / -1; margin-top: 4px; min-width: 0; }
+        @media (max-width: 645px) {
+            .header { grid-template-columns: minmax(0, 1fr); }
+            .actions { grid-area: auto; }
+            .stats { grid-row: 2; }
+            .header .filter-bar { gap: 6px; }
+            .header .btn { padding-inline: 8px; min-height: 34px; }
+            .header .search-box input { min-height: 26px; }
+            .header .search-box { min-width: min(100%, 155px); }
+            .header .column-panel { left: 0; right: auto; width: min(300px, 86vw); }
         }
-        .btn-primary {
-            background: var(--accent-color);
-            color: white;
-            border-color: var(--accent-color);
-        }
-        .btn-primary:hover {
-            filter: brightness(1.1);
-        }
+        @media (max-height: 530px) { .header { position: static; } }
 
         /* Filter Bar */
         .filter-bar {
@@ -358,33 +309,37 @@ export class QueryResultPanel {
             flex-wrap: wrap;
         }
         .search-box {
+            min-height: 34px;
             display: flex;
             align-items: center;
             gap: 0.5rem;
             padding: 0.4rem 0.75rem;
             background: var(--vscode-input-background);
-            border: 1px solid var(--vscode-input-border);
-            border-radius: 0.4rem;
+            border: 1px solid var(--vscode-input-border, var(--dbunny-divider));
+            border-radius: 4px;
             flex: 1;
             min-width: 200px;
-            max-width: 350px;
+            max-width: 420px;
         }
         .search-box:focus-within {
             border-color: var(--accent-color);
             outline: none;
         }
         .search-box input {
+            min-height: 24px;
+            min-width: 0;
             flex: 1;
             background: transparent;
             border: none;
             color: var(--vscode-input-foreground);
-            font-size: 0.9rem;
+            font-size: 1rem;
             outline: none;
         }
         .search-box input::placeholder {
             color: var(--vscode-input-placeholderForeground);
         }
         .search-clear {
+            min-width: 24px; min-height: 24px;
             background: none;
             border: none;
             color: var(--vscode-descriptionForeground);
@@ -398,15 +353,12 @@ export class QueryResultPanel {
         }
 
         .filter-info {
-            font-size: 0.85rem;
+            font-size: .95rem;
             color: var(--vscode-descriptionForeground);
-            padding: 0.4rem 0.75rem;
-            background: var(--vscode-badge-background);
-            border-radius: 0.4rem;
+            font-variant-numeric: tabular-nums;
         }
         .filter-info.active {
-            background: rgba(0, 122, 204, 0.2);
-            color: var(--accent-color);
+            color: var(--vscode-textLink-foreground);
         }
 
         /* Query Section */
@@ -415,13 +367,14 @@ export class QueryResultPanel {
             border-bottom: 1px solid var(--vscode-panel-border);
         }
         .query-toggle {
+            color: inherit; font: inherit; background: transparent; border: 0;
             padding: 0.5rem 0;
             cursor: pointer;
             user-select: none;
             display: flex;
             align-items: center;
             gap: 0.5rem;
-            font-size: 0.85rem;
+            font-size: .95rem;
             color: var(--vscode-descriptionForeground);
         }
         .query-toggle:hover {
@@ -463,12 +416,12 @@ export class QueryResultPanel {
             top: 100%;
             right: 0;
             margin-top: 0.5rem;
-            background: var(--vscode-editorWidget-background);
-            border: 1px solid var(--vscode-panel-border);
-            border-radius: 0.5rem;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            background: var(--dbunny-surface);
+            border: 1px solid var(--dbunny-divider);
+            border-radius: 4px;
+            box-shadow: 0 4px 12px var(--vscode-widget-shadow);
             z-index: 1000;
-            min-width: 280px;
+            min-width: min(280px, 85vw);
             max-height: 400px;
             overflow: hidden;
         }
@@ -612,13 +565,15 @@ export class QueryResultPanel {
         /* Table Container */
         .table-container {
             overflow: auto;
-            max-height: calc(100vh - 16rem);
+            overscroll-behavior-inline: contain;
+            max-height: max(180px, calc(100vh - 13rem));
         }
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 0.85rem;
+            font-size: 1rem;
             font-family: var(--vscode-editor-font-family, monospace);
+            font-variant-numeric: tabular-nums;
         }
 
         /* Table Header */
@@ -666,6 +621,7 @@ export class QueryResultPanel {
         th.sorted-asc .sort-icon,
         th.sorted-desc .sort-icon { opacity: 1; }
         th .filter-btn {
+            min-height: 28px; min-width: 24px;
             padding: 0.4rem;
             background: none;
             border: none;
@@ -702,6 +658,9 @@ export class QueryResultPanel {
             z-index: 2;
         }
 
+        #resultTable td.number-value { text-align: right; color: var(--vscode-editor-foreground); }
+        #resultTable th { border-bottom: 1px solid var(--dbunny-divider); }
+        #resultTable th .th-type { font-size: .86rem; color: var(--dbunny-muted); }
         /* Table Cells */
         td {
             padding: 0.4rem 0.75rem;
@@ -1020,76 +979,62 @@ export class QueryResultPanel {
     </style>
 </head>
 <body>
-    <div class="header">
+    <header class="header">
         <div class="header-top">
-            <div class="title">
-                <span class="title-icon">📊</span>
-                <span>Query Results</span>
-            </div>
+            <h1 class="title">${this.i18n.t('webview.queryResult.title')}</h1>
             <div class="actions">
                 <div class="column-manager">
-                    <button class="btn" data-dbunny-click="toggleColumnPanel()" title="Manage columns">
-                        <span>⚙️</span> Columns
+                    <button class="btn" data-dbunny-click="toggleColumnPanel()" title="${ko ? '열 표시 설정' : 'Manage columns'}">
+                        ${ko ? '열 설정' : 'Columns'}
                     </button>
                     <div class="column-panel" id="columnPanel">
                         <div class="column-panel-header">
-                            <h4>Column Settings</h4>
+                            <h4>${ko ? '열 설정' : 'Column settings'}</h4>
                             <div class="column-panel-actions">
-                                <button data-dbunny-click="showAllColumns()">Show All</button>
-                                <button data-dbunny-click="hideAllColumns()">Hide All</button>
-                                <button data-dbunny-click="resetColumns()">Reset</button>
+                                <button data-dbunny-click="showAllColumns()">${ko ? '전체 표시' : 'Show all'}</button>
+                                <button data-dbunny-click="hideAllColumns()">${ko ? '전체 숨김' : 'Hide all'}</button>
+                                <button data-dbunny-click="resetColumns()">${ko ? '초기화' : 'Reset'}</button>
                             </div>
                         </div>
                         <div class="column-list" id="columnList"></div>
                     </div>
                 </div>
-                <button class="btn" data-dbunny-click="copyResults()" title="Copy visible data">
-                    <span>📋</span> Copy
+                <button class="btn" data-dbunny-click="copyResults()" title="${ko ? '화면에 보이는 데이터 복사' : 'Copy visible data'}">
+                    ${ko ? '복사' : 'Copy'}
                 </button>
-                <button class="btn" data-dbunny-click="exportCSV()" title="Export visible as CSV">
-                    <span>📄</span> CSV
+                <button class="btn" data-dbunny-click="exportCSV()" title="${ko ? '보이는 데이터를 CSV로 저장' : 'Export visible data as CSV'}">
+                    CSV
                 </button>
-                <button class="btn btn-primary" data-dbunny-click="exportJSON()" title="Export visible as JSON">
-                    <span>📦</span> JSON
+                <button class="btn" data-dbunny-click="exportJSON()" title="${ko ? '보이는 데이터를 JSON으로 저장' : 'Export visible data as JSON'}">
+                    JSON
                 </button>
             </div>
         </div>
         <div class="stats">
             <div class="stat-item success">
-                <span class="stat-icon">✅</span>
-                <div>
-                    <div class="stat-label">Rows</div>
-                    <div class="stat-value">${result.rowCount.toLocaleString()}</div>
-                </div>
+                <span class="stat-label">${this.i18n.t('webview.queryResult.rows')}</span>
+                <strong class="stat-value">${result.rowCount.toLocaleString()}</strong>
             </div>
             <div class="stat-item">
-                <span class="stat-icon">⏱️</span>
-                <div>
-                    <div class="stat-label">Time</div>
-                    <div class="stat-value">${result.executionTime}ms</div>
-                </div>
+                <span class="stat-label">${this.i18n.t('webview.queryResult.time')}</span>
+                <strong class="stat-value">${result.executionTime}ms</strong>
             </div>
             <div class="stat-item">
-                <span class="stat-icon">📊</span>
-                <div>
-                    <div class="stat-label">Columns</div>
-                    <div class="stat-value" id="visibleColumnsCount">${result.fields.length}</div>
-                </div>
+                <span class="stat-label">${this.i18n.t('webview.queryResult.columns')}</span>
+                <strong class="stat-value" id="visibleColumnsCount">${result.fields.length}</strong>
             </div>
         </div>
         <div class="filter-bar">
             <div class="search-box">
-                <span>🔍</span>
-                <input type="text" id="globalSearch" placeholder="Search all columns..." data-dbunny-input="handleGlobalSearch(this.value)">
-                <button class="search-clear" data-dbunny-click="clearSearch()" style="display:none" id="searchClear">×</button>
+                <input type="text" id="globalSearch" aria-label="${ko ? '전체 열 검색' : 'Search all columns'}" placeholder="${ko ? '전체 열 검색' : 'Search all columns'}" data-dbunny-input="handleGlobalSearch(this.value)">
+                <button class="search-clear" aria-label="${ko ? '검색어 지우기' : 'Clear search'}" data-dbunny-click="clearSearch()" style="display:none" id="searchClear">×</button>
             </div>
-            <div class="filter-info" id="filterInfo">${result.truncated ? 'Result limited by dbunny.maxResults. ' : ''}Showing ${result.rows.length} rows</div>
+            <div class="filter-info" id="filterInfo" role="status"></div>
             <div class="edit-mode-indicator" id="editModeIndicator">
-                <span>✏️</span>
-                <span>Edit Mode</span>
+                <span>${ko ? '편집 모드' : 'Edit mode'}</span>
             </div>
         </div>
-    </div>
+    </header>
 
     <!-- Pending Changes Bar -->
     <div class="pending-changes-bar" id="pendingChangesBar">
@@ -1108,17 +1053,17 @@ export class QueryResultPanel {
     </div>
 
     <div class="query-section" id="querySection">
-        <div class="query-toggle" data-dbunny-click="toggleQuery()">
+        <button class="query-toggle" aria-expanded="false" aria-controls="sqlText" data-dbunny-click="toggleQuery()">
             <span class="arrow">▶</span>
-            <span>Show Query</span>
-        </div>
-        <div class="query-content">
+            <span>${this.i18n.t('webview.queryResult.showQuery')}</span>
+        </button>
+        <div class="query-content" id="sqlText">
             <pre>${this._escapeHtml(query)}</pre>
         </div>
     </div>
 
     ${result.rows.length > 0 ? `
-    <div class="table-container">
+    <div class="table-container" tabindex="0" role="region" aria-label="${this.i18n.t('webview.queryResult.title')}">
         <table id="resultTable">
             <thead>
                 <tr id="headerRow">
@@ -1130,9 +1075,8 @@ export class QueryResultPanel {
     </div>
     ` : `
     <div class="no-results">
-        <div class="no-results-icon">📭</div>
-        <div class="no-results-text">No results returned</div>
-        <div class="no-results-hint">The query executed successfully but returned no rows</div>
+        <div class="no-results-text">${this.i18n.t('webview.queryResult.noResults')}</div>
+        <div class="no-results-hint">${this.i18n.t('webview.queryResult.noResultsHint')}</div>
     </div>
     `}
 
@@ -1188,7 +1132,8 @@ ${webviewArgumentScript()}
 
         // Toggle query section
         function toggleQuery() {
-            document.getElementById('querySection').classList.toggle('open');
+            const opened = document.getElementById('querySection').classList.toggle('open');
+            document.querySelector('.query-toggle').setAttribute('aria-expanded', String(opened));
         }
 
         // Toggle column settings panel
@@ -1872,12 +1817,14 @@ ${webviewArgumentScript()}
         function updateFilterInfo(visibleCount) {
             const info = document.getElementById('filterInfo');
             const total = resultData.rows.length;
+            const korean = document.documentElement.lang === 'ko';
+            const limit = resultData.truncated ? '${ko ? 'dbunny.maxResults로 제한됨 · ' : 'Limited by dbunny.maxResults · '}' : '';
 
             if (visibleCount === total && !globalSearchTerm && Object.keys(columnFilters).length === 0) {
-                info.textContent = 'Showing all ' + total + ' rows';
+                info.textContent = limit + (korean ? '전체 ' + total + '행' : 'Showing all ' + total + ' rows');
                 info.classList.remove('active');
             } else {
-                info.textContent = 'Showing ' + visibleCount + ' of ' + total + ' rows';
+                info.textContent = limit + (korean ? total + '행 중 ' + visibleCount + '행' : 'Showing ' + visibleCount + ' of ' + total + ' rows');
                 info.classList.add('active');
             }
         }

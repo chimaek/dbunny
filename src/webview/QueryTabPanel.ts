@@ -682,6 +682,10 @@ export class QueryTabPanel {
     }
 
     private _getHtmlContent(): string {
+        const ko = this._i18n.getCurrentLanguage() === 'ko';
+        const ui = ko
+            ? { run: '실행', busy: '실행 중…', format: '서식 정리', clear: '결과 지우기', pick: '연결 선택' }
+            : { run: 'Execute', busy: 'Executing…', format: 'Format', clear: 'Clear', pick: 'Select connection' };
         const tabsJson = serializeForWebview(this._tabs);
         const connectionBadgeJson = serializeForWebview(this._getConnectionBadge());
         const activeTabId = this._activeTabId;
@@ -693,7 +697,7 @@ export class QueryTabPanel {
         );
 
         return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${ko ? 'ko' : 'en'}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -716,6 +720,7 @@ export class QueryTabPanel {
         }
 
         .tab-bar {
+            min-height: 35px;
             display: flex;
             align-items: center;
             background: var(--vscode-editorGroupHeader-tabsBackground);
@@ -763,7 +768,7 @@ export class QueryTabPanel {
         .tab.active {
             background: var(--vscode-tab-activeBackground);
             color: var(--vscode-tab-activeForeground);
-            border-bottom: 2px solid var(--vscode-focusBorder);
+            box-shadow: inset 0 2px var(--vscode-focusBorder);
         }
 
         .tab-color-bar {
@@ -775,13 +780,22 @@ export class QueryTabPanel {
 
         .tab-title {
             flex: 1;
+            min-width: 0;
+            background: transparent;
+            border: 0;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            padding: 0;
+            cursor: pointer;
+            height: 26px;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
         .tab-close {
-            width: 18px;
-            height: 18px;
+            width: 25px;
+            height: 26px;
             border: none;
             background: transparent;
             color: inherit;
@@ -794,10 +808,12 @@ export class QueryTabPanel {
             font-size: 14px;
         }
 
+        .tab-close:focus-visible,
         .tab:hover .tab-close,
         .tab.active .tab-close {
-            opacity: 0.7;
+            opacity: .85;
         }
+        @media (pointer: coarse) { .tab .tab-close { opacity: 1; } }
 
         .tab-close:hover {
             background: var(--vscode-toolbar-hoverBackground);
@@ -831,60 +847,56 @@ export class QueryTabPanel {
 
         .toolbar {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
-            gap: 8px;
-            padding: 8px 12px;
-            background: var(--vscode-editorWidget-background);
-            border-bottom: 1px solid var(--vscode-panel-border);
+            gap: 6px;
+            padding: 9px 12px;
+            background: var(--vscode-editor-background);
+            border-bottom: 1px solid var(--dbunny-divider);
         }
-
         .connection-select {
-            padding: 4px 8px;
+            min-width: 0;
+            max-width: min(100%, 260px);
+            padding: 5px 8px;
             background: var(--vscode-dropdown-background);
             color: var(--vscode-dropdown-foreground);
-            border: 1px solid var(--vscode-dropdown-border);
+            border: 1px solid var(--vscode-dropdown-border, var(--dbunny-divider));
             border-radius: 4px;
-            font-size: 12px;
-            min-width: 180px;
+            min-height: 30px;
         }
-
         .toolbar-btn {
-            padding: 5px 12px;
-            border: none;
+            min-height: 30px;
+            padding: 5px 11px;
+            border: 1px solid var(--vscode-contrastBorder, transparent);
             border-radius: 4px;
+            background: transparent;
+            color: var(--vscode-foreground);
+            font: inherit;
             cursor: pointer;
-            font-size: 12px;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            background: var(--vscode-button-secondaryBackground);
-            color: var(--vscode-button-secondaryForeground);
         }
-
-        .toolbar-btn:hover {
-            background: var(--vscode-button-secondaryHoverBackground);
-        }
-
+        .toolbar-btn:hover { background: var(--vscode-toolbar-hoverBackground); }
         .toolbar-btn.primary {
+            font-weight: 600;
             background: var(--vscode-button-background);
             color: var(--vscode-button-foreground);
         }
-
-        .toolbar-btn.primary:hover {
-            background: var(--vscode-button-hoverBackground);
+        .toolbar-btn.primary:hover { background: var(--vscode-button-hoverBackground); }
+        .toolbar-btn:disabled { opacity: .65; cursor: wait; }
+        .toolbar-spacer { flex: 1; }
+        @media (max-width: 850px) {
+            .toolbar .keyboard-hint { display: none; }
+            .connection-select { flex: 1 1 128px; }
         }
-
-        .toolbar-btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .toolbar-spacer {
-            flex: 1;
+        @media (max-width: 560px) {
+            .toolbar-spacer { flex: 1 0 100%; height: 0; }
+            .toolbar-btn.primary { margin-inline-start: auto; }
+            .toolbar-btn { padding-inline: 8px; }
         }
 
         .connection-badge {
-            font-size: 11px;
+            font-size: 12px;
+            max-width: 100%;
+            overflow-wrap: anywhere;
             padding: 2px 8px;
             background: var(--vscode-badge-background);
             color: var(--vscode-badge-foreground);
@@ -892,8 +904,8 @@ export class QueryTabPanel {
         }
 
         .connection-badge.connected {
-            background: rgba(40, 167, 69, 0.2);
-            color: #28a745;
+            background: transparent;
+            color: var(--vscode-testing-iconPassed, var(--vscode-foreground));
         }
 
         .split-view {
@@ -908,7 +920,7 @@ export class QueryTabPanel {
             min-height: 150px;
             display: flex;
             flex-direction: column;
-            border-bottom: 3px solid var(--vscode-panel-border);
+            border-bottom: 1px solid var(--dbunny-divider);
         }
 
         .query-editor {
@@ -969,6 +981,7 @@ export class QueryTabPanel {
         }
 
         .results-header {
+            flex-wrap: wrap;
             display: flex;
             align-items: center;
             gap: 12px;
@@ -1180,9 +1193,12 @@ export class QueryTabPanel {
             gap: 8px;
         }
 
-        .empty-results .icon {
-            font-size: 32px;
-            opacity: 0.5;
+        .empty-results kbd {
+            border: 1px solid var(--vscode-keybindingLabel-border, var(--dbunny-divider));
+            background: var(--vscode-keybindingLabel-background);
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: var(--vscode-foreground);
         }
 
         .keyboard-hint {
@@ -1488,7 +1504,7 @@ export class QueryTabPanel {
         .param-dialog .profile-tab.active {
             background: var(--vscode-tab-activeBackground, var(--vscode-editor-background));
             color: var(--vscode-foreground);
-            border-bottom: 2px solid var(--vscode-focusBorder);
+            box-shadow: inset 0 2px var(--vscode-focusBorder);
         }
         .param-dialog .save-set-row {
             display: flex;
@@ -1509,7 +1525,7 @@ export class QueryTabPanel {
 <body>
     <div class="tab-bar">
         <div class="tabs" id="tabs"></div>
-        <button class="new-tab-btn" data-dbunny-click="newTab()" title="New Tab (Ctrl+T)">+</button>
+        <button aria-label="${ko ? '새 쿼리 탭' : 'New query tab'}" class="new-tab-btn" data-dbunny-click="newTab()" title="New Tab (Ctrl+T)">+</button>
     </div>
 
     <div class="editor-container" id="editorContainer"></div>
@@ -1518,8 +1534,9 @@ export class QueryTabPanel {
     <script nonce="${this._nonce}">
 ${webviewArgumentScript()}
         const vscode = acquireVsCodeApi();
+        const ui = ${serializeForWebview(ui)};
         let tabs = ${tabsJson};
-        let activeTabId = '${activeTabId}';
+        let activeTabId = ${serializeForWebview(activeTabId)};
         let connectionBadge = ${connectionBadgeJson};
         let connections = [];
         let readOnlyMap = {};
@@ -1552,8 +1569,8 @@ ${webviewArgumentScript()}
                      data-dbunny-click="switchTab(\${webviewArgument(tab.id)})"
                      data-dbunny-dblclick="renameTab(\${webviewArgument(tab.id)})">
                     \${colorBar}
-                    <span class="tab-title">\${escapeHtml(tab.name)}</span>
-                    <button class="tab-close" data-dbunny-click="event.stopPropagation(); closeTab(\${webviewArgument(tab.id)})">&times;</button>
+                    <button class="tab-title" aria-pressed="\${tab.id === activeTabId}">\${escapeHtml(tab.name)}</button>
+                    <button class="tab-close" aria-label="${ko ? '쿼리 탭 닫기' : 'Close query tab'}" data-dbunny-click="event.stopPropagation(); closeTab(\${webviewArgument(tab.id)})">&times;</button>
                 </div>
             \`;}).join('');
         }
@@ -1563,14 +1580,14 @@ ${webviewArgumentScript()}
             const tab = tabs.find(t => t.id === activeTabId);
 
             if (!tab) {
-                container.innerHTML = '<div class="empty-results"><div class="icon">📝</div><div>No tabs open</div></div>';
+                container.innerHTML = '<div class="empty-results"><div>No SQL tabs open</div></div>';
                 return;
             }
 
             container.innerHTML = \`
                 <div class="toolbar">
-                    <select id="tabConnectionSelect" class="connection-select" data-dbunny-change="setConnection(\${webviewArgument(tab.id)}, this.value)">
-                        <option value="">-- Select Connection --</option>
+                    <select aria-label="${ko ? '연결' : 'Connection'}" id="tabConnectionSelect" class="connection-select" data-dbunny-change="setConnection(\${webviewArgument(tab.id)}, this.value)">
+                        <option value="">\${ui.pick}</option>
                         \${connections.map(c => \`
                             <option value="\${c.id}" \${c.id === tab.connectionId ? 'selected' : ''}>
                                 \${escapeHtml(c.name)} (\${c.type})
@@ -1578,7 +1595,7 @@ ${webviewArgumentScript()}
                         \`).join('')}
                     </select>
                     \${tab.databases && tab.databases.length > 0 ? \`
-                        <select class="connection-select" data-dbunny-change="setDatabase(\${webviewArgument(tab.id)}, this.value)">
+                        <select aria-label="${ko ? '데이터베이스' : 'Database'}" class="connection-select" data-dbunny-change="setDatabase(\${webviewArgument(tab.id)}, this.value)">
                             \${tab.databases.map(db => \`
                                 <option value="\${escapeHtml(db)}" \${db === tab.databaseName ? 'selected' : ''}>
                                     \${escapeHtml(db)}
@@ -1588,11 +1605,11 @@ ${webviewArgumentScript()}
                     \` : ''}
                     <span id="queryConnectionBadge" class="connection-badge" role="status"></span>
                     <div class="toolbar-spacer"></div>
-                    <span class="keyboard-hint">Ctrl+Enter to execute</span>
-                    <button class="toolbar-btn" data-dbunny-click="formatQuery(\${webviewArgument(tab.id)})">Format</button>
-                    <button class="toolbar-btn" data-dbunny-click="clearResults(\${webviewArgument(tab.id)})">Clear</button>
+                    <span class="keyboard-hint">Ctrl + Enter</span>
+                    <button class="toolbar-btn" data-dbunny-click="formatQuery(\${webviewArgument(tab.id)})">\${ui.format}</button>
+                    <button class="toolbar-btn" data-dbunny-click="clearResults(\${webviewArgument(tab.id)})">\${ui.clear}</button>
                     <button class="toolbar-btn primary" data-dbunny-click="executeQuery(\${webviewArgument(tab.id)})" \${tab.isExecuting ? 'disabled' : ''}>
-                        \${tab.isExecuting ? 'Executing...' : '▶ Execute'}
+                        \${tab.isExecuting ? ui.busy : ui.run}
                     </button>
                 </div>
                 \${colorMap[tab.connectionId] ? \`<div class="connection-color-bar" style="background:\${colorMap[tab.connectionId].hex}"></div>\` : ''}
@@ -1896,8 +1913,7 @@ ${webviewArgumentScript()}
             if (!tab.results) {
                 return \`
                     <div class="empty-results">
-                        <div class="icon">📊</div>
-                        <div>Execute a query to see results</div>
+                        <div><kbd>Ctrl</kbd> + <kbd>Enter</kbd> ${ko ? '키로 쿼리 실행' : 'to execute the query'}</div>
                     </div>
                 \`;
             }
