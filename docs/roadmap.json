@@ -1,17 +1,18 @@
 {
   "schemaVersion": 2,
-  "currentTask": "D013-2",
+  "currentTask": "D014-1",
   "lastWork": {
-    "id": "D013-1",
-    "status": "DONE",
-    "dateKst": "2026-12-31",
-    "baseCommit": "016e9d2dfa20c59a626ca929768fcbaa9708ac09",
-    "summary": "명령 팔레트와 빈 연결 보기에서 한·영 3단계 안내를 연다. 샘플에 연결하고 SQL 편집기를 연 뒤에만 첫 단계를 완료한다.",
+    "id": "D013-2",
+    "status": "VERIFYING",
+    "dateKst": "2027-01-01",
+    "baseCommit": "a6954610332463e28a99b1ffb0f00d4c4ea82405",
+    "summary": "샘플 연결과 전체 JOIN이 일치하고 실행이 성공해야 두 번째 단계를 완료한다. 같은 결과 표의 행이 실제로 보이면 마지막 단계를 완료하고 지연된 이전 표의 메시지는 무시한다.",
     "localChecks": {
       "typesLintBuild": "passed",
       "unitMocha": 211,
       "standaloneSuites": 16,
       "ciPolicy": 12,
+      "dockerIntegrationSuites": 22,
       "packagedHost": {
         "versions": [
           "1.100.0",
@@ -21,8 +22,8 @@
         "testsPerVersion": 35,
         "postgresQueryLifecyclePerVersion": 3
       },
-      "installedSample": "두 버전의 새 프로필에서 onWalkthrough:firstQuery 활성화와 진입 시 연결·SQL 문서·실행 이력·결과 패널이 생성되지 않는 것을 검증했다. 이후 첫 JOIN의 결과 3행 9셀 표시와 재시작 후 저장값 유지를 확인했다.",
-      "walkthrough": "1.85.0 격리 API 예제에서 안내 진입과 세 단계 등록을 확인했다. Windows 창 소유자 확인 오류로 안내 화면 캡처는 미확인이다."
+      "installedSample": "두 버전에서 신규 설치와 재실행, SQL 편집기와 CodeLens 실행, 실제 표 3행 9셀을 확인했다. 샘플 테이블 누락으로 실행에 실패하거나 다른 SELECT가 성공해도 안내는 첫 단계에 머물렀다.",
+      "walkthrough": "VS Code 1.151.1의 새 프로필에서 실제 안내 진입과 실패 후 1단계, 결과 표시 후 3단계의 완료 기록을 확인했다. 1.85.0 격리 API 예제에서 안내 진입과 세 context 이벤트를 검증했다. 창 소유자 확인 오류로 네이티브 화면 배치 캡처는 미확인이다."
     }
   },
   "progress": {
@@ -687,6 +688,19 @@
       "localVerification": "PASSED",
       "command": "dbunny.openWalkthrough",
       "evidence": "새 프로필에서 안내 진입 이벤트와 첫 JOIN의 실제 결과 표를 확인했다. 안내 화면 배치와 쿼리 성공·실패별 단계 완료 검증은 D013-2에서 진행한다."
+    },
+    "D013-2": {
+      "status": "VERIFYING",
+      "localVerification": "PASSED",
+      "evidence": "격리 VSIX에서 오류·무관한 성공·샘플 JOIN 성공을 차례로 실행하고 완료 이벤트와 실제 표를 검사했다. 다시 열어 CodeLens 경로도 확인했다."
+    },
+    "D013": {
+      "status": "VERIFYING",
+      "children": [
+        "D013-1",
+        "D013-2"
+      ],
+      "acceptance": "안내 진입과 VS Code에 저장된 단계별 완료 상태, 실제 JOIN 셀 표시 및 1.85 안내 API 예제를 확인했다. Windows 창 캡처 오류로 안내 화면 배치 육안 확인은 남아 있다."
     }
   },
   "targetMinutes": [

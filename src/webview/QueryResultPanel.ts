@@ -18,6 +18,7 @@ interface ColumnSettings {
  */
 export class QueryResultPanel {
     private readonly _nonce = createNonce();
+    private _pendingSampleRender?: string;
     public static currentPanel: QueryResultPanel | undefined;
     private readonly _panel: vscode.WebviewPanel;
     private readonly _extensionUri: vscode.Uri;
@@ -37,6 +38,12 @@ export class QueryResultPanel {
         this._panel.webview.onDidReceiveMessage(
             async (message) => {
                 switch (message.command) {
+                    case 'sampleResultsVisible':
+                        if (this._pendingSampleRender && message.renderId === this._pendingSampleRender && this._panel.visible) {
+                            this._pendingSampleRender = undefined;
+                            await vscode.commands.executeCommand('setContext', 'dbunny.walkthrough.resultsViewed', true);
+                        }
+                        break;
                     case 'export':
                         await this._handleExport(message.format, message.data, message.visibleColumns);
                         break;
@@ -92,7 +99,9 @@ export class QueryResultPanel {
     /**
      * Update the panel with new query results
      */
-    public updateResults(query: string, result: QueryResult): void {
+    public updateResults(query: string, result: QueryResult, isSample = false): void {
+        // Ignore late messages from an earlier result in this reused panel.
+        this._pendingSampleRender = isSample && result.rows.length ? createNonce() : undefined;
         this._panel.webview.html = secureWebviewHtml(this._getHtmlContent(query, result), this._panel.webview, this._nonce);
     }
 
@@ -100,6 +109,7 @@ export class QueryResultPanel {
      * Show error in the panel
      */
     public showError(query: string, error: string): void {
+        this._pendingSampleRender = undefined;
         this._panel.webview.html = secureWebviewHtml(this._getErrorHtml(query, error), this._panel.webview, this._nonce);
     }
 
@@ -107,6 +117,7 @@ export class QueryResultPanel {
      * Show loading state
      */
     public showLoading(_query: string): void {
+        this._pendingSampleRender = undefined;
         this._panel.webview.html = secureWebviewHtml(this._getLoadingHtml(), this._panel.webview, this._nonce);
     }
 
@@ -2143,6 +2154,15 @@ ${webviewArgumentScript()}
 
         // Initialize
         init();
+        ${this._pendingSampleRender ? `
+        const totals = document.getElementById('tableBody');
+        const observer = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting && totals.rows.length) {
+                observer.disconnect();
+                vscode.postMessage({ command: 'sampleResultsVisible', renderId: '${this._pendingSampleRender}' });
+            }
+        });
+        observer.observe(totals);` : ''}
     ${webviewEventScript(["toggleColumnPanel","showAllColumns","hideAllColumns","resetColumns","copyResults","exportCSV","exportJSON","handleGlobalSearch","clearSearch","discardAllChanges","saveAllChanges","toggleQuery","copyModalContent","closeCellModal","toggleColumnVisibility","handleSort","toggleColumnFilter","filterColumnValues","selectAllFilterValues","clearColumnFilter","applyColumnFilter","openCellModal","toggleFilterValue"],["currentFilteredRows"])}
 </script>
 </body>

@@ -13,7 +13,7 @@ import { MockDataPanel } from '../webview/MockDataPanel';
 import { MigrationPanel } from '../webview/MigrationPanel';
 import { MonitoringPanel } from '../webview/MonitoringPanel';
 import { QueryTabPanel } from '../webview/QueryTabPanel';
-import { TableERDInfo, ConnectionConfig } from '../types/database';
+import { TableERDInfo, ConnectionConfig, QueryResult } from '../types/database';
 import { SqlCodeLensProvider } from '../providers/sqlCodeLensProvider';
 import { format } from 'sql-formatter';
 import { exportToJson, validateImportData, toConnectionConfig } from '../utils/connectionShare';
@@ -56,6 +56,8 @@ export function registerCommands(
 
     // Open Sample SQLite Database
     let openingSample: Promise<void> | undefined;
+    let walkthroughSample: { id: string; database?: string; sql: string } | undefined;
+    const normalizeSql = (sql: string) => sql.trim().replace(/\r\n/g, '\n');
     const openSample = async (reset: boolean) => {
         if (reset) {
             const confirm = i18n.t('messages.resetSampleDatabase');
@@ -81,6 +83,7 @@ export function registerCommands(
             connectionTreeProvider.refresh();
             const document = await vscode.workspace.openTextDocument({ language: 'sql', content });
             await vscode.window.showTextDocument(document);
+            walkthroughSample = { id: sample.id, database: sample.database, sql: normalizeSql(content) };
             await vscode.commands.executeCommand('setContext', 'dbunny.walkthrough.sampleOpened', true);
         } catch (error) {
             connectionManager.diagnostics.showFailure(error);
@@ -192,6 +195,16 @@ export function registerCommands(
         })
     );
 
+    // Both the editor shortcut and CodeLens can run the sample. A partial selection must not count.
+    const showQueryResults = (panel: QueryResultPanel, config: ConnectionConfig, query: string, result: QueryResult) => {
+        const isSample = walkthroughSample?.id === config.id && walkthroughSample.database === config.database
+            && walkthroughSample.sql === normalizeSql(query);
+        if (isSample) {
+            void vscode.commands.executeCommand('setContext', 'dbunny.walkthrough.querySucceeded', true);
+        }
+        panel.updateResults(query, result, isSample);
+    };
+
     // Execute Query (with Webview Result)
     context.subscriptions.push(
         vscode.commands.registerCommand('dbunny.executeQuery', async () => {
@@ -231,8 +244,7 @@ export function registerCommands(
                     status: 'success'
                 });
 
-                // Show results in webview
-                resultPanel.updateResults(query, result);
+                showQueryResults(resultPanel, activeConnection.config, query, result);
 
             } catch (error) {
                 const message = error instanceof Error ? error.message : 'Unknown error';
@@ -722,7 +734,7 @@ db.collectionName.find({})
                     status: 'success'
                 });
 
-                resultPanel.updateResults(query, result);
+                showQueryResults(resultPanel, activeConnection.config, query, result);
             } catch (error) {
                 const message = error instanceof Error ? error.message : 'Unknown error';
 

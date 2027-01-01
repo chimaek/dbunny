@@ -113,6 +113,15 @@ async function run() {
     }
 
     const createdPanels = [];
+    const progress = new Set();
+    const executeCommand = api.commands.executeCommand;
+    api.commands.executeCommand = async (command, ...args) => {
+        const result = await executeCommand(command, ...args);
+        if (command === 'setContext' && args[0].startsWith('dbunny.walkthrough.') && args[1] === true) {
+            progress.add(args[0].slice('dbunny.walkthrough.'.length));
+        }
+        return result;
+    };
     const createPanel = api.window.createWebviewPanel;
     api.window.createWebviewPanel = (type, ...args) => {
         const panel = createPanel(type, ...args);
@@ -130,6 +139,7 @@ async function run() {
                 await new Promise(resolve => setTimeout(resolve, 50));
             }
             assert.ok(observer.isActive, 'Expected onWalkthrough:firstQuery');
+            assert.equal(progress.size, 0);
             assert.equal(connections().length, 0);
             assert.equal(history().length, 0);
             assert.equal(createdPanels.length, 0);
@@ -155,11 +165,42 @@ async function run() {
         assert.equal(connections().length, 1);
         assert.equal(connections()[0].id, sample.id);
         assert.equal(vscode.window.activeTextEditor?.document.getText(), startQuery);
-        await vscode.commands.executeCommand('dbunny.executeQuery');
+        assert.deepEqual([...progress], ['sampleOpened']);
+        const editor = vscode.window.activeTextEditor;
+        if (!previous) {
+            // Force the exact sample SQL to fail, then repair only this isolated database.
+            const runSql = async (name, sql) => {
+                const file = path.join(root, 'workspace-' + phase, name + '.sql');
+                fs.writeFileSync(file, sql);
+                await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(file), vscode.ViewColumn.One);
+                await vscode.commands.executeCommand('dbunny.executeQuery');
+                assert.ok(history().some(item => item.query === sql && item.status === 'success'));
+            };
+            await runSql('hide-orders', 'ALTER TABLE orders RENAME TO unavailable_orders');
+            await vscode.window.showTextDocument(editor.document, vscode.ViewColumn.One);
+            await vscode.commands.executeCommand('dbunny.executeQuery');
+            assert.ok(history().some(item => item.query === startQuery && item.status === 'error'));
+            assert.deepEqual([...progress], ['sampleOpened']);
+            await runSql('restore-orders', 'ALTER TABLE unavailable_orders RENAME TO orders');
+            await runSql('unrelated', 'SELECT 1 AS unrelated');
+            await readResultRows(createdPanels[0], [{ unrelated: 1 }]);
+            assert.deepEqual([...progress], ['sampleOpened']);
+            await vscode.window.showTextDocument(editor.document, vscode.ViewColumn.One);
+        }
+        if (previous) {
+            await vscode.commands.executeCommand('dbunny.executeQueryAtCursor', editor.document, 0, editor.document.lineCount - 1);
+        } else {
+            await vscode.commands.executeCommand('dbunny.executeQuery');
+        }
         assert.ok(history().some(item => item.connectionId === sample.id &&
             item.query === startQuery && item.status === 'success' && item.rowCount === expectedTotals.length));
         assert.equal(createdPanels.length, 1);
         const panel = createdPanels[0];
+        const deadline = Date.now() + 15000;
+        while (!progress.has('resultsViewed') && Date.now() < deadline) {
+            await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        assert.deepEqual([...progress], ['sampleOpened', 'querySucceeded', 'resultsViewed']);
         const dom = await readResultRows(panel, expectedTotals);
 
         if (phase === 'first') {
@@ -228,6 +269,7 @@ async function run() {
         };
     } finally {
         api.window.createWebviewPanel = createPanel;
+        api.commands.executeCommand = executeCommand;
         await vscode.commands.executeCommand('dbunny.disconnect');
         for (const document of vscode.workspace.textDocuments.filter(doc => !prior.has(doc) &&
             !doc.isClosed && doc.isUntitled && doc.getText() === startQuery)) {
